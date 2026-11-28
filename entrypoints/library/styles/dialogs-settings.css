@@ -791,6 +791,42 @@
   padding-left: 16px;
 }
 
+/* the allowed sites' add form, under the list */
+.sites-add {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-left: 16px;
+}
+
+.sites-add-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-width: 240px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--ann-border);
+  border-radius: 8px;
+  background: var(--ann-page);
+  color: var(--ann-text);
+  font-size: 12.5px;
+}
+
+.sites-add-input:focus-visible {
+  border-color: var(--ann-accent);
+  box-shadow: 0 0 0 3px var(--ann-ring);
+}
+
+/* the invalid-host note, indented with the list */
+.sites-error {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+
 .sites li {
   display: flex;
   align-items: center;

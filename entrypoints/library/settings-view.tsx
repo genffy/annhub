@@ -31,6 +31,7 @@ import { SettingsCornerPicker } from './settings-posbox'
 import { SettingsCheckChip } from './settings-check-chip'
 import { SettingsSwatches } from './settings-swatches'
 import { DownloadCard } from './download-card'
+import { BlockSitesRows } from './settings-sites'
 
 /** The browser commands the shortcut hint speaks of; the browser also lists the toolbar button's own command. */
 const SHORTCUT_COMMANDS: readonly string[] = [ANN_SCREENSHOT_COMMAND, ANN_BLOCK_MODE_COMMAND, ANN_ANNOTATE_COMMAND, ANN_RECORD_COMMAND]
@@ -714,24 +715,7 @@ export function SettingsView() {
                   />
                 )}
               </SettingsRow>
-              <div className="set-r set-r-block">
-                <div className="set-l">
-                  <b>{uiText('settings.disabledSites')}</b>
-                </div>
-                <span className="tag">{uiText('settings.count', { count: settings.blockDisabledSites.length })}</span>
-                {settings.blockDisabledSites.length > 0 && (
-                  <ul className="sites">
-                    {settings.blockDisabledSites.map(site => (
-                      <li key={site}>
-                        <span className="site-name">{site}</span>
-                        <button type="button" className="ghost sm" onClick={() => void patch({ blockDisabledSites: settings.blockDisabledSites.filter(item => item !== site) })}>
-                          {uiText('settings.remove')}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <BlockSitesRows settings={settings} patch={patch} />
             </section>
             <ScreenshotCard settings={settings} patch={patch} />
             <DownloadCard settings={settings} patch={patch} />

@@ -34,6 +34,25 @@ test('screenshot settings keep local drafts until commit (RV-LIB-05)', async ({ 
   await expect.poll(async () => (await readSettings())?.downloadQuality).toBe(0.85)
 })
 
+test('the allowed sites take a valid host and give it back (issue #197)', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/library.html#/settings`)
+  const readSettings = () => page.evaluate(async () => (await chrome.storage.local.get('annhub.settings'))['annhub.settings'] as { blockAllowedSites?: string[] } | undefined)
+  const input = page.getByTestId('allowed-sites-input')
+  // a URL is not a host: the row says so and keeps the draft (extension.md §2.5)
+  await input.fill('https://bad.example/path')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect(page.getByTestId('allowed-sites-error')).toBeVisible()
+  await expect(input).toHaveValue('https://bad.example/path')
+  // a valid host lands lower-cased in the list and persists
+  await input.fill('News.Example.com')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect(page.getByTestId('allowed-sites-list')).toContainText('news.example.com')
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual(['news.example.com'])
+  // removing it empties the list again
+  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).click()
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual([])
+})
+
 test('default highlight color and watermark image removal persist (RV-LIB-11)', async ({ page, extensionId }) => {
   await page.goto(`chrome-extension://${extensionId}/library.html#/settings`)
   const readSettings = () =>

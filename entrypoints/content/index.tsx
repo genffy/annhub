@@ -156,10 +156,14 @@ function wireSelectionMenu(): void {
 function wireBlockEntries(): void {
   // the preferences are read straight from chrome.storage.local (layer C, no secrets): the first
   // block under the pointer must not wake the service worker (RV-CAP-19)
-  let cachedSettings: Promise<{ blockEntryEnabled?: boolean; blockDisabledSites?: string[] }> | null = null
+  let cachedSettings: Promise<{ blockEntryEnabled?: boolean; blockDisabledSites?: string[]; blockAllowedSites?: string[] }> | null = null
   const settings = () => {
     cachedSettings ??= readLocalSettings()
-      .then(preferences => ({ blockEntryEnabled: preferences.blockEntryEnabled, blockDisabledSites: preferences.blockDisabledSites }))
+      .then(preferences => ({
+        blockEntryEnabled: preferences.blockEntryEnabled,
+        blockDisabledSites: preferences.blockDisabledSites,
+        blockAllowedSites: preferences.blockAllowedSites,
+      }))
       .catch(() => {
         // an updated extension strands old tabs' scripts with a dead port: fail soft, ask again next time
         cachedSettings = null
@@ -176,7 +180,13 @@ function wireBlockEntries(): void {
       return (await settings()).blockEntryEnabled !== false
     },
     siteDisabled: async (host: string) => {
-      return Boolean((await settings()).blockDisabledSites?.some(site => normalizeHost(`https://${site}/`) === host || site === host))
+      const preferences = await settings()
+      // a site is the stored host, or its www-stripped form, matching the stored list (extension.md §2.2)
+      const listed = (sites: string[] | undefined) => Boolean(sites?.some(site => normalizeHost(`https://${site}/`) === host || site === host))
+      // a non-empty allowed list confines the entry to its hosts; the disable list still opts a site back out
+      const allowed = preferences.blockAllowedSites
+      if (allowed !== undefined && allowed.length > 0 && !listed(allowed)) return true
+      return listed(preferences.blockDisabledSites)
     },
   }
 

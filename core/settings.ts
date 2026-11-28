@@ -22,6 +22,8 @@ export interface ExtensionSettings {
   blockEntryEnabled: boolean
   /** Hosts where the hover entry is disabled from the capsule's "更多" menu. */
   blockDisabledSites: string[]
+  /** Hosts the hover entry is confined to: a non-empty list hides it everywhere else (extension.md §2.2). */
+  blockAllowedSites: string[]
   /** DOM anonymization at the start of a screenshot session (screenshot.md §3). */
   anonymizeDefault: boolean
   /** Which identity elements anonymization covers: avatars, and names with their handles (screenshot.md §3). */
@@ -69,6 +71,7 @@ export interface ExtensionSettings {
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   blockEntryEnabled: true,
   blockDisabledSites: [],
+  blockAllowedSites: [],
   anonymizeDefault: true,
   anonymizeAvatars: true,
   anonymizeNames: true,
@@ -151,6 +154,7 @@ const cursorHighlightChecks: Record<string, Check> = {
 const rootChecks: Record<string, Check> = {
   blockEntryEnabled: boolean,
   blockDisabledSites: value => Array.isArray(value) && value.every(isSettingsHost),
+  blockAllowedSites: value => Array.isArray(value) && value.every(isSettingsHost),
   anonymizeDefault: boolean,
   anonymizeAvatars: boolean,
   anonymizeNames: boolean,
