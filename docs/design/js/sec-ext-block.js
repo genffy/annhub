@@ -326,6 +326,7 @@ Retries without a budget are just a slower way to take your dependency down. A s
         <div style="position:relative;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden">${pin(3, 'pin-in-r')}
           ${settingsRow('区块剪藏入口', '指针停在一块内容上时，旁边出现胶囊。默认开启；区块模式不受这个开关影响。', sw(true))}
           ${settingsRow('已停用的网站', '在胶囊的“更多”里选“在此网站停用”。', `<span class="chip">2 个</span>${btn('管理', { sm: true })}`)}
+          ${settingsRow('仅启用的网站', '列表非空时只出现在这些网站；在行下输入域名添加。', `<span class="chip">0 个</span>`)}
         </div>
         <div class="vs g6"><span class="t-xs muted">胶囊里的“更多”菜单</span>
           <div class="menu" style="width:230px">${menuItem('ban', '在 engineering.example.com 停用', { on: true })}${menuItem('eye-off', '关闭区块剪藏入口')}${menuItem('settings', '设置…')}</div></div>

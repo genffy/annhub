@@ -50,4 +50,13 @@ describe('settings schema (RV-BG-07)', () => {
     expect((await readSettings()).blockDisabledSites).toEqual(['first.example', 'second.example'])
     await expect(addDisabledSite('https://bad.example/path')).rejects.toThrow()
   })
+
+  it('takes the allowed sites as host lists like the disabled ones (issue #197)', async () => {
+    await writeSettings({ blockAllowedSites: ['a.example'] })
+    expect((await readSettings()).blockAllowedSites).toEqual(['a.example'])
+    await expect(writeSettings({ blockAllowedSites: ['https://bad.example/path'] })).rejects.toThrow()
+    // a stored list with a bad host reads back as the default, like every invalid field
+    stored['annhub.settings'] = { blockAllowedSites: ['not a host'] }
+    expect(await readSettings()).toMatchObject({ blockAllowedSites: [] })
+  })
 })

@@ -12,6 +12,7 @@ import type { BlockCandidate } from './blocks'
 import { enterAnnotationLayer, exitAnnotationLayer, getActiveAnnotationLayer, isAnnotationLayerActive, notifyAnnotationLayer } from './annotation/layer'
 import type { InkStroke } from './annotation/ink'
 import { setCursorHighlight, type CursorHighlightSettings } from './cursor-highlight'
+import { isBlockSiteDisabled } from '../../core/settings'
 import { SETTINGS_STORAGE_KEY } from '../../core/storage-keys'
 import { readLocalSettings, readRecordingFlag } from '../../utils/local-storage'
 import { blockClipAnchor, isClipFailure, saveBlockClip, savePlainTextSelection, saveSelectionClip, showClipToast, showFailureToast, type ClipOrigin } from './clip-flow'
@@ -156,10 +157,14 @@ function wireSelectionMenu(): void {
 function wireBlockEntries(): void {
   // the preferences are read straight from chrome.storage.local (layer C, no secrets): the first
   // block under the pointer must not wake the service worker (RV-CAP-19)
-  let cachedSettings: Promise<{ blockEntryEnabled?: boolean; blockDisabledSites?: string[] }> | null = null
+  let cachedSettings: Promise<{ blockEntryEnabled?: boolean; blockDisabledSites?: string[]; blockAllowedSites?: string[] }> | null = null
   const settings = () => {
     cachedSettings ??= readLocalSettings()
-      .then(preferences => ({ blockEntryEnabled: preferences.blockEntryEnabled, blockDisabledSites: preferences.blockDisabledSites }))
+      .then(preferences => ({
+        blockEntryEnabled: preferences.blockEntryEnabled,
+        blockDisabledSites: preferences.blockDisabledSites,
+        blockAllowedSites: preferences.blockAllowedSites,
+      }))
       .catch(() => {
         // an updated extension strands old tabs' scripts with a dead port: fail soft, ask again next time
         cachedSettings = null
@@ -175,9 +180,7 @@ function wireBlockEntries(): void {
       if (isAnnotationLayerActive()) return false
       return (await settings()).blockEntryEnabled !== false
     },
-    siteDisabled: async (host: string) => {
-      return Boolean((await settings()).blockDisabledSites?.some(site => normalizeHost(`https://${site}/`) === host || site === host))
-    },
+    siteDisabled: async (host: string) => isBlockSiteDisabled(host, await settings()),
   }
 
   blockEntries = new BlockEntries(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isBlankText, normalizeHost, normalizeText, normalizedContains } from '../normalize'
+import { isBlockSiteDisabled, parseSettingsHost } from '../settings'
 import { cleanSourceUrl, isHttpUrl } from '../url'
 import {
   normalizeTags,
@@ -204,5 +205,35 @@ describe('newDefinitions merging (entry.md §5.3, RV-CORE-02)', () => {
   it('canonicalizes entry keys to the registry spelling', () => {
     const canonical = canonicalizeProperties({ Title: 'T', PROJECT: 'x', tags: [] }, TEST_REGISTRY)
     expect(canonical).toEqual({ title: 'T', project: 'x' })
+  })
+})
+
+describe('block entry site hosts (capture.md §6.2, extension.md §2.1)', () => {
+  it('parses ASCII, www-prefixed and Unicode IDN hosts while rejecting URLs and malformed names', () => {
+    expect(parseSettingsHost('  WWW.News.Example.com  ')).toBe('news.example.com')
+    expect(parseSettingsHost('localhost')).toBe('localhost')
+    expect(parseSettingsHost('例子.测试')).toBe('xn--fsqu00a.xn--0zwm56d')
+    expect(parseSettingsHost('www.münchen.de')).toBe('xn--mnchen-3ya.de')
+    expect(parseSettingsHost('')).toBeNull()
+    expect(parseSettingsHost('   ')).toBeNull()
+    expect(parseSettingsHost('www.')).toBeNull()
+    expect(parseSettingsHost('https://bad.example/path')).toBeNull()
+    expect(parseSettingsHost('example.com:8080')).toBeNull()
+    expect(parseSettingsHost('.example.com')).toBeNull()
+    expect(parseSettingsHost('example.com.')).toBeNull()
+    expect(parseSettingsHost('example。com')).toBeNull()
+    expect(parseSettingsHost('not a host')).toBeNull()
+  })
+
+  it('matches bare and www hosts symmetrically, and lets disabled sites win', () => {
+    expect(isBlockSiteDisabled('www.example.com', { blockAllowedSites: [], blockDisabledSites: [] })).toBe(false)
+    expect(isBlockSiteDisabled('www.example.com', { blockAllowedSites: ['example.com'], blockDisabledSites: [] })).toBe(false)
+    expect(isBlockSiteDisabled('example.com', { blockAllowedSites: ['www.example.com'], blockDisabledSites: [] })).toBe(false)
+    expect(isBlockSiteDisabled('sub.example.com', { blockAllowedSites: ['example.com'], blockDisabledSites: [] })).toBe(true)
+    expect(isBlockSiteDisabled('www.example.com', { blockAllowedSites: ['www.example.com'], blockDisabledSites: ['example.com'] })).toBe(true)
+    expect(isBlockSiteDisabled('www.example.com', { blockAllowedSites: [], blockDisabledSites: ['example.com'] })).toBe(true)
+    expect(isBlockSiteDisabled('', { blockAllowedSites: ['example.com'], blockDisabledSites: [] })).toBe(true)
+    expect(isBlockSiteDisabled('', { blockAllowedSites: [], blockDisabledSites: ['example.com'] })).toBe(false)
+    expect(isBlockSiteDisabled('[::1]', { blockAllowedSites: [], blockDisabledSites: ['example.com'] })).toBe(false)
   })
 })

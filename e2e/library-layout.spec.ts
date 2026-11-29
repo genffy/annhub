@@ -79,6 +79,7 @@ for (const [uiLocale, shortcutLabels] of [
       await seed(page, extensionId, {
         downloadFormat: 'jpeg', // the quality slider is enabled for JPEG and WebP
         blockDisabledSites: ['example.com', 'news.example.org'],
+        blockAllowedSites: ['docs.example.com'],
         watermark: { enabled: true, text: 'AnnHub demo', image: PNG_1PX }, // a stored image adds the thumbnail and the remove button
       })
       const library = await page.context().newPage()
@@ -143,8 +144,16 @@ for (const [uiLocale, shortcutLabels] of [
             // one height for every small button and every text input, so mixed rows do not step
             const smalls = [...view.querySelectorAll<HTMLElement>('.ghost.sm')].map(button => Math.round(box(button).height))
             if (new Set(smalls).size > 1) found.push(`the small buttons differ in height: ${[...new Set(smalls)].join(', ')}`)
-            for (const input of view.querySelectorAll<HTMLElement>('.wm-text'))
-              if (Math.round(box(input).height) !== 30) found.push(`a watermark text input is ${Math.round(box(input).height)} tall`)
+            for (const input of view.querySelectorAll<HTMLElement>('.wm-text, .sites-add-input'))
+              if (Math.round(box(input).height) !== 30) found.push(`a settings text input is ${Math.round(box(input).height)} tall`)
+
+            // site lists and their add form fill the row width at every card width without leaving the card
+            for (const block of view.querySelectorAll<HTMLElement>('.sites, .sites-add')) {
+              const row = block.closest<HTMLElement>('.set-r')!
+              const contentRight = box(row).right - parseFloat(getComputedStyle(row).paddingRight)
+              const blockBox = box(block)
+              if (Math.abs(blockBox.right - contentRight) > 2) found.push(`a site block stops at ${Math.round(blockBox.right)} instead of ${Math.round(contentRight)}`)
+            }
 
             // the preview comes after every watermark control
             const preview = view.querySelector('[data-testid="watermark-preview"]')!
@@ -200,7 +209,7 @@ for (const [uiLocale, shortcutLabels] of [
 
           // text is readable on whatever it sits on, in both colour schemes
           const readable = library.locator(
-            '.settings-view :is(h1.page-title, .page-sub, .set-h h2, .set-l b, .set-l small, .set-note, .mic-status, .keys-unassigned, kbd, .seg-opt, .sl-val, .wm-count, .rcheck, .cv-tag, .banner, button:not(.hl-dot))',
+            '.settings-view :is(h1.page-title, .page-sub, .set-h h2, .set-l b, .set-l small, .site-name, .set-note, .mic-status, .keys-unassigned, kbd, .seg-opt, .sl-val, .wm-count, .rcheck, .cv-tag, .banner, button:not(.hl-dot))',
           )
           const ratios = await textContrast(readable)
           expect(ratios.length, `readable settings text (${where})`).toBeGreaterThan(20)

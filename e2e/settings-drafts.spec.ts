@@ -34,6 +34,30 @@ test('screenshot settings keep local drafts until commit (RV-LIB-05)', async ({ 
   await expect.poll(async () => (await readSettings())?.downloadQuality).toBe(0.85)
 })
 
+test('the allowed sites take a valid host and give it back (issue #197)', async ({ page, extensionId }) => {
+  await page.goto(`chrome-extension://${extensionId}/library.html#/settings`)
+  const readSettings = () => page.evaluate(async () => (await chrome.storage.local.get('annhub.settings'))['annhub.settings'] as { blockAllowedSites?: string[] } | undefined)
+  const input = page.getByTestId('allowed-sites-input')
+  // a URL is not a host: the row says so, marks aria-invalid and keeps the draft (extension.md §2.5)
+  await input.fill('https://bad.example/path')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect(page.getByTestId('allowed-sites-error')).toBeVisible()
+  await expect(input).toHaveAttribute('aria-invalid', 'true')
+  await expect(input).toHaveValue('https://bad.example/path')
+  // a www-prefixed host lands lower-cased and www-stripped, and a Unicode IDN converts to punycode
+  await input.fill('www.News.Example.com')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect(page.getByTestId('allowed-sites-list')).toContainText('news.example.com')
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual(['news.example.com'])
+  await input.fill('例子.测试')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual(['news.example.com', 'xn--fsqu00a.xn--0zwm56d'])
+  // removing them empties the list again
+  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).first().click()
+  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).first().click()
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual([])
+})
+
 test('default highlight color and watermark image removal persist (RV-LIB-11)', async ({ page, extensionId }) => {
   await page.goto(`chrome-extension://${extensionId}/library.html#/settings`)
   const readSettings = () =>
