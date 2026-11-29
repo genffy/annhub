@@ -38,18 +38,23 @@ test('the allowed sites take a valid host and give it back (issue #197)', async 
   await page.goto(`chrome-extension://${extensionId}/library.html#/settings`)
   const readSettings = () => page.evaluate(async () => (await chrome.storage.local.get('annhub.settings'))['annhub.settings'] as { blockAllowedSites?: string[] } | undefined)
   const input = page.getByTestId('allowed-sites-input')
-  // a URL is not a host: the row says so and keeps the draft (extension.md §2.5)
+  // a URL is not a host: the row says so, marks aria-invalid and keeps the draft (extension.md §2.5)
   await input.fill('https://bad.example/path')
   await page.getByTestId('allowed-sites-add').click()
   await expect(page.getByTestId('allowed-sites-error')).toBeVisible()
+  await expect(input).toHaveAttribute('aria-invalid', 'true')
   await expect(input).toHaveValue('https://bad.example/path')
-  // a valid host lands lower-cased in the list and persists
-  await input.fill('News.Example.com')
+  // a www-prefixed host lands lower-cased and www-stripped, and a Unicode IDN converts to punycode
+  await input.fill('www.News.Example.com')
   await page.getByTestId('allowed-sites-add').click()
   await expect(page.getByTestId('allowed-sites-list')).toContainText('news.example.com')
   await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual(['news.example.com'])
-  // removing it empties the list again
-  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).click()
+  await input.fill('例子.测试')
+  await page.getByTestId('allowed-sites-add').click()
+  await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual(['news.example.com', 'xn--fsqu00a.xn--0zwm56d'])
+  // removing them empties the list again
+  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).first().click()
+  await page.getByTestId('allowed-sites-list').getByRole('button', { name: '移除' }).first().click()
   await expect.poll(async () => (await readSettings())?.blockAllowedSites).toEqual([])
 })
 

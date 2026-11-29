@@ -744,6 +744,7 @@
 }
 
 .wm-text:focus-visible {
+  outline: none;
   border-color: var(--ann-accent);
   box-shadow: 0 0 0 3px var(--ann-ring);
 }
@@ -780,10 +781,11 @@
   border-radius: 8px;
 }
 
-/* the disabled sites, indented under their row */
+/* the disabled and allowed sites, indented under their rows */
 .sites {
   list-style: none;
   flex-basis: 100%;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -794,6 +796,7 @@
 /* the allowed sites' add form, under the list */
 .sites-add {
   flex-basis: 100%;
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -816,15 +819,20 @@
 }
 
 .sites-add-input:focus-visible {
+  outline: none;
   border-color: var(--ann-accent);
   box-shadow: 0 0 0 3px var(--ann-ring);
 }
 
-/* the invalid-host note, indented with the list */
+/* the invalid-host or save-failure note, indented with the list */
 .sites-error {
   flex-basis: 100%;
-  margin: 2px 0 0;
+  width: 100%;
+  margin: 4px 0 0;
   padding-left: 16px;
+  color: var(--ann-danger);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .sites li {
@@ -946,6 +954,13 @@
   .set-r {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .sites,
+  .sites-add,
+  .sites-error,
+  .storage-bar {
+    flex-basis: auto;
   }
 
   .set-ctl {

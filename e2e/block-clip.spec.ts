@@ -226,22 +226,28 @@ test.describe('block clip (capture.md §6.2)', () => {
     await expect(page.locator('[data-ann-ui="block-capsule"]')).toHaveCount(0)
   })
 
-  test('the allowed list confines the entry to its hosts, and a disabled site still wins (issue #197)', async ({ page }) => {
+  test('the allowed list confines the entry to its hosts across www, and disabling from the capsule still wins (issue #197)', async ({ page }) => {
     test.slow()
-    // a non-empty list without this host keeps the capsule away (extension.md §2.2)
+    const wwwCaptureUrl = getCapturePageUrl().replace('localhost', 'www.annhub.test')
+    // a non-empty list without this host keeps the capsule away (extension.md §2.1)
     await setSettings(page.context(), { blockAllowedSites: ['example.com'] })
-    await page.goto(getCapturePageUrl())
+    await page.goto(wwwCaptureUrl)
     await page.locator('[data-testid="section-body"]').hover()
     await page.waitForTimeout(800)
     await expect(page.locator('[data-ann-ui="block-capsule"]')).toHaveCount(0)
 
-    // allowing this host brings the capsule back without a reload
-    await setSettings(page.context(), { blockAllowedSites: ['localhost'] })
+    // allowing the bare host brings the capsule back on its www page without a reload
+    await setSettings(page.context(), { blockAllowedSites: ['annhub.test'] })
     await page.mouse.move(0, 0)
-    await hoverForCapsule(page, '[data-testid="section-body"]')
+    const capsule = await hoverForCapsule(page, '[data-testid="section-body"]')
 
-    // the disable list opts the site back out while it stays allowed
-    await setSettings(page.context(), { blockAllowedSites: ['localhost'], blockDisabledSites: ['localhost'] })
+    // disabling from the capsule on www.annhub.test opts the site back out even while www.annhub.test stays allowed
+    await setSettings(page.context(), { blockAllowedSites: ['www.annhub.test'] })
+    await capsule.getByRole('button', { name: '更多' }).click()
+    await page.locator('[data-ann-ui="block-more"]').getByRole('button', { name: '在此网站停用' }).click()
+    await expect
+      .poll(async () => (await getSettings(page.context())) as { blockDisabledSites?: string[] }, { timeout: 20_000 })
+      .toMatchObject({ blockDisabledSites: expect.arrayContaining(['annhub.test']) })
     await page.mouse.move(0, 0)
     await expect(page.locator('[data-ann-ui="block-capsule"]')).toHaveCount(0)
     await page.locator('[data-testid="section-body"]').hover()

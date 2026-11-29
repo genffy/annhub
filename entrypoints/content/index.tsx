@@ -12,6 +12,7 @@ import type { BlockCandidate } from './blocks'
 import { enterAnnotationLayer, exitAnnotationLayer, getActiveAnnotationLayer, isAnnotationLayerActive, notifyAnnotationLayer } from './annotation/layer'
 import type { InkStroke } from './annotation/ink'
 import { setCursorHighlight, type CursorHighlightSettings } from './cursor-highlight'
+import { isBlockSiteDisabled } from '../../core/settings'
 import { SETTINGS_STORAGE_KEY } from '../../core/storage-keys'
 import { readLocalSettings, readRecordingFlag } from '../../utils/local-storage'
 import { blockClipAnchor, isClipFailure, saveBlockClip, savePlainTextSelection, saveSelectionClip, showClipToast, showFailureToast, type ClipOrigin } from './clip-flow'
@@ -179,15 +180,7 @@ function wireBlockEntries(): void {
       if (isAnnotationLayerActive()) return false
       return (await settings()).blockEntryEnabled !== false
     },
-    siteDisabled: async (host: string) => {
-      const preferences = await settings()
-      // a site is the stored host, or its www-stripped form, matching the stored list (extension.md §2.2)
-      const listed = (sites: string[] | undefined) => Boolean(sites?.some(site => normalizeHost(`https://${site}/`) === host || site === host))
-      // a non-empty allowed list confines the entry to its hosts; the disable list still opts a site back out
-      const allowed = preferences.blockAllowedSites
-      if (allowed !== undefined && allowed.length > 0 && !listed(allowed)) return true
-      return listed(preferences.blockDisabledSites)
-    },
+    siteDisabled: async (host: string) => isBlockSiteDisabled(host, await settings()),
   }
 
   blockEntries = new BlockEntries(

@@ -50,7 +50,7 @@ export const test = base.extend<{
         '--disable-default-apps',
         '--disable-lcd-text',
         '--no-proxy-server',
-        '--host-resolver-rules=MAP media.annhub.test 127.0.0.1',
+        '--host-resolver-rules=MAP *.annhub.test 127.0.0.1, MAP annhub.test 127.0.0.1',
         // The X fixtures load over https, so the browser auto-upgrades their
         // http fixture media to an address the http-only test server cannot
         // serve; the offscreen fetch would then refuse every item. The real

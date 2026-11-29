@@ -22,7 +22,7 @@ export interface ExtensionSettings {
   blockEntryEnabled: boolean
   /** Hosts where the hover entry is disabled from the capsule's "更多" menu. */
   blockDisabledSites: string[]
-  /** Hosts the hover entry is confined to: a non-empty list hides it everywhere else (extension.md §2.2). */
+  /** Hosts the hover entry is confined to: a non-empty list hides it everywhere else (extension.md §2.1). */
   blockAllowedSites: string[]
   /** DOM anonymization at the start of a screenshot session (screenshot.md §3). */
   anonymizeDefault: boolean
@@ -122,6 +122,11 @@ const between =
   (min: number, max: number): Check =>
   value =>
     typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+function bareSettingsHost(host: string): string {
+  const lower = host.toLowerCase()
+  return lower.startsWith('www.') ? lower.slice(4) : lower
+}
+
 /** A host name as the block entry's per-site switch stores it: lower case, no port, at most 253 characters. */
 export const isSettingsHost = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -129,6 +134,41 @@ export const isSettingsHost = (value: unknown): value is string =>
   value.length <= 253 &&
   /^[a-z0-9.-]+$/.test(value) &&
   value.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))
+
+/**
+ * Turns a user-typed host name (ASCII, uppercase, leading `www.`, or Unicode IDN) into its stored
+ * settings host, or `null` when the input is blank, carries a URL scheme/path/port, or is not a host.
+ */
+export function parseSettingsHost(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  if (!/[^\u0020-\u007e]/.test(trimmed)) {
+    const host = bareSettingsHost(trimmed)
+    return isSettingsHost(host) ? host : null
+  }
+  if (/[\s/:?#@\\[\]%\u3002\uff0e\uff61]/.test(trimmed) || trimmed.startsWith('.') || trimmed.endsWith('.')) return null
+  try {
+    const url = new URL(`https://${trimmed}`)
+    if (url.port || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null
+    const host = bareSettingsHost(url.hostname)
+    return host.includes('xn--') && isSettingsHost(host) ? host : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Whether the block-clip hover entry is off on `pageHost` (`location.hostname`): a non-empty allowed
+ * list hides it everywhere else, and a disabled site still wins when listed in both (extension.md §2.1).
+ * `www.` and bare hosts match each other (`normalizeHost` strips `www.` when recording a disabled site).
+ */
+export function isBlockSiteDisabled(pageHost: string, preferences: { blockDisabledSites?: readonly string[]; blockAllowedSites?: readonly string[] }): boolean {
+  const target = bareSettingsHost(pageHost)
+  const listed = (sites: readonly string[] | undefined) => Boolean(target && sites?.some(site => bareSettingsHost(site) === target))
+  const allowed = preferences.blockAllowedSites
+  if (allowed !== undefined && allowed.length > 0 && !listed(allowed)) return true
+  return listed(preferences.blockDisabledSites)
+}
 const pngWatermark: Check = value => {
   if (value === undefined) return true
   if (typeof value !== 'string') return false

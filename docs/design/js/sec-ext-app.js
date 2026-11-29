@@ -227,7 +227,8 @@ function extSettingsGroup() {
   const prefs =
     settingsRow('默认高亮颜色', '阅读视图里新建高亮的初始颜色；每条高亮之后都可以改。', `<span class="hs g8">${HL_COLORS.map((c, i) => hlDot(c, i === 0)).join('')}</span>`) +
     settingsRow('区块剪藏入口', '指针停在区块上时，旁边出现胶囊；也可以在胶囊的菜单里按网站停用。键盘上的区块模式不受影响。', sw(true)) +
-    settingsRow('已停用的网站', '在这些网站上不出现区块胶囊。', `<span class="chip">2 个</span>${btn('管理', { sm: true })}`)
+    settingsRow('已停用的网站', '在这些网站上不出现区块胶囊。', `<span class="chip">2 个</span>${btn('管理', { sm: true })}`) +
+    settingsRow('仅启用的网站', '列表非空时，区块剪藏入口只出现在这些网站；已停用的网站仍然优先。', `<span class="chip">0 个</span>`)
 
   const rcheck = (label, w, h, on) => `<span class="rcheck ${on ? 'on' : ''}">${on ? I('check') : ''}${w ? `<i class="rg" style="width:${Math.round((w * 13) / Math.max(w, h))}px;height:${Math.round((h * 13) / Math.max(w, h))}px"></i>` : ''}${label}</span>`
   const shotPrefs =
@@ -281,7 +282,7 @@ function extSettingsGroup() {
     ),
     notes: [
       '设置页和资料库<b>是同一套壳</b>（左导航 + 右内容），浏览器的“扩展选项”入口打开的就是这个页面（<code>#/settings</code>）。',
-      '<b>偏好</b>：默认高亮颜色、区块剪藏入口的开关与已停用的网站；没有“模式”之类的开关——采集一步完成，不需要偏好来解释它。',
+      '<b>偏好</b>：默认高亮颜色、区块剪藏入口的开关、已停用与仅启用的网站；没有“模式”之类的开关——采集一步完成，不需要偏好来解释它。',
       '<b>截图</b>：默认匿名、<b>下载格式</b>（PNG / JPEG / WebP，JPEG 与 WebP 可调质量）和<b>比例预设</b>（勾选哪些比例出现在选区条上）。格式只作用于下载，入库和复制始终是 PNG。',
       '<b>品牌水印</b>：文字、图片（PNG，不超过 512 KB，只存在本机）、位置、大小、透明度，带预览。水印只加在复制与下载的图片上，入库的图片不带。',
       '<b>美化</b>：默认是否开启（默认关）与面板的初始样式——背景 8 款、内边距、圆角、阴影，带预览；面板里的改动只影响本次截图。美化只加在复制与下载的图片上，入库的图片保持原样。',
