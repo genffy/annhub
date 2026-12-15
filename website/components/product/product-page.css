@@ -780,7 +780,11 @@
   height: 17px;
 }
 
-/* ── selection menu: two items, dark capsule ─────────────────────────────── */
+.ah-t-translate {
+  --k: var(--brand);
+}
+
+/* ── selection menu: dark capsule ─────────────────────────────── */
 .ah-hm {
   position: absolute;
   z-index: 20;

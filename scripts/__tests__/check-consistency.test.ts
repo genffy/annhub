@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
@@ -70,46 +70,41 @@ updates:
       - /
 `,
   '.github/workflows/ci.yml': `name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
 jobs:
-  extension:
-    name: Extension
+  static:
     steps:
       - uses: pnpm/action-setup@pinned
       - run: pnpm run format:check
-      - run: pnpm test
       - run: pnpm run check:consistency
+      - run: pnpm exec vitest run tests/website scripts/__tests__/website-static.test.mjs scripts/__tests__/delivery.test.mjs
+        if: github.event_name != 'push'
+  unit:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: pnpm/action-setup@pinned
+      - run: pnpm test
   ci-pass:
     name: ci-pass
+    needs: [static, unit, e2e, website]
+    if: always()
     steps:
       - run: echo done
+  e2e:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps: []
   website:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - uses: pnpm/action-setup@pinned
       - run: pnpm run typecheck
-      - run: pnpm run build --production
-        env:
-          BUILD_PRODUCTION: github.event_name == 'push' && github.ref == 'refs/heads/main'
-      - uses: actions/upload-artifact@pinned
-        with:
-          name: website-static-\${{ github.sha }}
-          path: website/out/
-          retention-days: 1
-  deploy-website:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
-    needs: [ci-pass, website]
-    runs-on: ubuntu-24.04
-    concurrency:
-      cancel-in-progress: false
-    steps:
-      - uses: actions/download-artifact@pinned
-        with:
-          name: website-static-\${{ github.sha }}
-          path: website/out/
-      - run: node scripts/check-website-export.mjs
-      - run: node scripts/cloudflare-rules.mjs --apply
-      - run: node scripts/smoke-website.mjs
-      - run: node -p 'require("./website/package.json").devDependencies.wrangler'
 `,
+  '.github/workflows/release.yml': readFileSync(resolve(__dirname, '../../.github/workflows/release.yml'), 'utf8'),
+  '.github/workflows/build-extension.yml': readFileSync(resolve(__dirname, '../../.github/workflows/build-extension.yml'), 'utf8'),
+  '.github/workflows/deploy-website.yml': readFileSync(resolve(__dirname, '../../.github/workflows/deploy-website.yml'), 'utf8'),
   '.github/workflows/scheduled-audit.yml': `jobs:
   audit:
     strategy:
@@ -315,20 +310,25 @@ describe('check-consistency', () => {
     })
 
     it('keeps deployment behind CI and the production opt-in', () => {
-      expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', 'needs: [ci-pass, website]', 'needs: [website]') }, 'must wait for ci-pass')
-      expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', " && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'", '') }, 'deploy only enabled production pushes')
+      expectFailure(
+        { '.github/workflows/deploy-website.yml': edit('.github/workflows/deploy-website.yml', 'needs: [published, website]', 'needs: [website]') },
+        'must wait for published release validation',
+      )
+      expectFailure(
+        { '.github/workflows/deploy-website.yml': edit('.github/workflows/deploy-website.yml', " && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'", '') },
+        'deploy only enabled production releases',
+      )
     })
 
     it('reuses the exact commit artifact without another build', () => {
-      expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', 'retention-days: 1', 'retention-days: 30') }, 'one-day retention')
-      expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', 'website-static-${{ github.sha }}', 'website-static-latest') }, 'same commit')
+      expectFailure({ '.github/workflows/deploy-website.yml': edit('.github/workflows/deploy-website.yml', 'retention-days: 1', 'retention-days: 30') }, 'one-day retention')
+      expectFailure(
+        { '.github/workflows/deploy-website.yml': edit('.github/workflows/deploy-website.yml', 'website-static-${{ github.sha }}', 'website-static-latest') },
+        'same commit',
+      )
       expectFailure(
         {
-          '.github/workflows/ci.yml': edit(
-            '.github/workflows/ci.yml',
-            '      - run: node scripts/smoke-website.mjs',
-            '      - uses: pnpm/action-setup@pinned\n      - run: pnpm run build',
-          ),
+          '.github/workflows/deploy-website.yml': edit('.github/workflows/deploy-website.yml', '        run: node scripts/smoke-website.mjs', '        run: pnpm run build'),
         },
         'must reuse the verified artifact',
         'must run node scripts/smoke-website.mjs',
@@ -403,7 +403,7 @@ describe('check-consistency', () => {
     it('catches a workflow job that runs npm', () => {
       expectFailure(
         { '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', '      - run: pnpm test\n', '      - run: pnpm test\n      - run: npm ci\n') },
-        'the job extension runs npm',
+        'the job unit runs npm',
       )
       expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', '      - run: echo done', '      - run: npx playwright test') }, 'the job ci-pass runs npm')
     })
@@ -417,7 +417,7 @@ describe('check-consistency', () => {
             '      - run: pnpm run format:check',
           ),
         },
-        'the job extension runs pnpm before a pnpm/action-setup step has installed it',
+        'the job static runs pnpm before a pnpm/action-setup step has installed it',
       )
     })
   })
@@ -427,22 +427,26 @@ describe('check-consistency', () => {
       expectFailure({ '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', '      - run: pnpm run check:consistency\n', '') }, 'does not run `pnpm run check:consistency`')
     })
 
-    it('catches unit tests that a docs-only pull request would skip', () => {
+    it('keeps main tests and PR contracts independent of the docs-only shortcut', () => {
       expectFailure(
         {
           '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', '      - run: pnpm test\n', "      - run: pnpm test\n        if: steps.docs.outputs.docs-only != 'true'\n"),
         },
-        'the job extension skips the unit tests on docs-only pull requests',
+        'run all unit tests on main, including docs-only changes',
       )
       expectFailure(
         {
           '.github/workflows/ci.yml': edit(
             '.github/workflows/ci.yml',
-            '      - uses: pnpm/action-setup@pinned\n      - run: pnpm run format:check',
-            '      - uses: ./.github/actions/docs-only\n      - uses: pnpm/action-setup@pinned\n      - run: pnpm run format:check',
+            '      - uses: pnpm/action-setup@pinned\n      - run: pnpm test',
+            '      - uses: ./.github/actions/docs-only\n      - uses: pnpm/action-setup@pinned\n      - run: pnpm test',
           ),
         },
-        'the job extension skips the unit tests on docs-only pull requests',
+        'run all unit tests on main, including docs-only changes',
+      )
+      expectFailure(
+        { '.github/workflows/ci.yml': edit('.github/workflows/ci.yml', "github.event_name != 'push'", "steps.docs.outputs.docs-only != 'true'") },
+        'on every pull request',
       )
     })
 

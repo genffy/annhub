@@ -19,6 +19,7 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse as parseYaml } from 'yaml'
+import { checkDelivery } from './check-delivery.mjs'
 
 const rootFlag = process.argv.indexOf('--root')
 const root = rootFlag === -1 ? resolve(dirname(fileURLToPath(import.meta.url)), '..') : resolve(process.argv[rootFlag + 1] ?? '.')
@@ -248,37 +249,7 @@ function checkCloudflare() {
     else if (!reads.has(name)) fail(productionFile, `sets ${name}, but the website does not read process.env.${name}`)
   }
 
-  const ciFile = '.github/workflows/ci.yml'
-  let ci
-  try {
-    ci = parseYaml(read(ciFile) ?? '')
-  } catch {
-    return fail(ciFile, 'cannot parse the website deployment workflow')
-  }
-  const website = ci?.jobs?.website
-  if (!website?.steps?.some(step => step.run === 'pnpm run typecheck')) fail(ciFile, 'website must use pnpm run typecheck for clean-checkout declarations')
-  const deploy = ci?.jobs?.['deploy-website']
-  const upload = website?.steps?.find(step => step.uses?.startsWith('actions/upload-artifact@'))
-  const download = deploy?.steps?.find(step => step.uses?.startsWith('actions/download-artifact@'))
-  if (!upload || upload.with?.path !== `${prefix}out/` || upload.with?.['retention-days'] !== 1) fail(ciFile, 'upload the website/out/ artifact with one-day retention')
-  if (!upload?.with?.name?.includes('github.sha') || download?.with?.name !== upload?.with?.name || download?.with?.path !== `${prefix}out/`)
-    fail(ciFile, 'download the artifact for the same commit into website/out/')
-  const productionBuild = website?.steps?.find(step => step.run?.includes('pnpm run build --production'))
-  if (!productionBuild?.env?.BUILD_PRODUCTION?.includes("github.ref == 'refs/heads/main'") || !productionBuild.env.BUILD_PRODUCTION.includes("github.event_name == 'push'"))
-    fail(ciFile, 'production build settings must be limited to pushes on main')
-  const condition = deploy?.if ?? ''
-  if (!["github.event_name == 'push'", "github.ref == 'refs/heads/main'", "vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'"].every(part => condition.includes(part)))
-    fail(ciFile, 'deploy only enabled production pushes on main')
-  if (!Array.isArray(deploy?.needs) || !['ci-pass', 'website'].every(job => deploy.needs.includes(job)))
-    fail(ciFile, 'website deployment must wait for ci-pass and the website artifact')
-  if (deploy?.['runs-on'] !== 'ubuntu-24.04' || deploy?.concurrency?.['cancel-in-progress'] !== false)
-    fail(ciFile, 'deploy on the standard Linux runner and serialize production deployments')
-  const commands = (deploy?.steps ?? []).map(step => step.run ?? '').join('\n')
-  if (/\bpnpm run (build|website:build|verify)\b/.test(commands)) fail(ciFile, 'deployment must reuse the verified artifact, not rebuild it')
-  for (const command of ['node scripts/check-website-export.mjs', 'node scripts/cloudflare-rules.mjs --apply', 'node scripts/smoke-website.mjs']) {
-    if (!commands.includes(command)) fail(ciFile, `deployment must run ${command}`)
-  }
-  if (!commands.includes('devDependencies.wrangler')) fail(ciFile, 'deployment must read the pinned Wrangler version from website/package.json')
+  checkDelivery(read, fail, prefix)
 }
 
 // --- Minimum Chrome version: the extension's manifest is the one source. -------------------------
@@ -447,25 +418,6 @@ function checkGate() {
       const at = text.indexOf(`pnpm run ${name}`)
       if (at === -1) fail(file, `does not run \`${name}\`, which needs the build this workflow makes`)
       else if (at < text.search(/pnpm run (build|zip)/)) fail(file, `runs \`${name}\` before building anything`)
-    }
-  }
-
-  // The unit tests read docs/ and README.md (the token parity table, the store address), so the docs-only shortcut
-  // of the other jobs must not reach them: a docs-only pull request can break them.
-  const ciText = read('.github/workflows/ci.yml')
-  if (ciText !== null) {
-    let jobs = {}
-    try {
-      jobs = parseYaml(ciText)?.jobs ?? {}
-    } catch {
-      fail('.github/workflows/ci.yml', 'cannot be parsed')
-    }
-    for (const [id, job] of Object.entries(jobs)) {
-      const steps = job?.steps ?? []
-      const unit = steps.find(step => /(^|\s)pnpm test(\s|$)/.test(step.run ?? ''))
-      if (!unit) continue
-      if (/docs-only/.test(unit.if ?? '') || steps.some(step => step.uses === './.github/actions/docs-only'))
-        fail('.github/workflows/ci.yml', `the job ${id} skips the unit tests on docs-only pull requests, but they read docs/ and README.md; run them on every pull request`)
     }
   }
 

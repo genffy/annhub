@@ -14,7 +14,7 @@ AnnHub 的公开网站与产品展示页。网站代码位于独立 Next.js 应�
 
 网站不得自行发明：
 
-- 还没有发布的功能（[路线图](../docs/product/roadmap.md) §2 之外的能力）。
+- 没有实现依据的功能或商店可用性承诺。商店发布范围见[路线图 §2](../docs/product/roadmap.md)，划词翻译按[网站蓝图 §7](../docs/product/website.md) 标为示意并说明适用条件。
 - [网站蓝图](../docs/product/website.md)里没有的下载或安装 CTA。
 - 未经验证的用户评价或使用人数。
 - “完全准确”“永不丢失”等无法证明的绝对承诺。
@@ -53,12 +53,12 @@ pnpm run start
 
 官网由 GitHub Actions 构建，Cloudflare Workers Static Assets 托管。配置、首次上线、凭证权限和回滚见 [cloudflare/README.md](../cloudflare/README.md)。改配置前先读 [AGENTS.md「联动一致性」](../AGENTS.md#联动一致性强制)。
 
-- **一次构建**：CI 的 website 任务检查类型、Lint，生成静态文件并在 Wrangler 中检查路由；main 的生产产物以提交 SHA 命名、保留一天。`ci-pass` 成功后，部署任务下载同一次运行的产物，核对 SHA，上传，等线上稳定在这个 SHA 后再检查，不重新构建。
-- **部署开关**：仓库变量 `CLOUDFLARE_DEPLOY_ENABLED=true` 才启用自动发布。PR、合并队列、手动 CI 和扩展发布标签都只验证，不发布官网。部署使用标准 Linux runner，并串行执行；轮到发布时已被 main 新提交取代的任务会跳过。
+- 推送到 main 时，CI 检查类型和 Lint，构建本地预览并用 Wrangler 检查路由。扩展正式发布后，独立工作流验证标签、公开状态与该提交的 main CI，再构建生产静态文件并检查两种语言的翻译示例和路由。生产产物以提交 SHA 命名、保留一天。部署任务下载同一次运行的产物，核对并上传，等线上稳定在这个 SHA 后再检查。
+- 仓库变量 `CLOUDFLARE_DEPLOY_ENABLED=true` 时才启用发布。部署任务在 `website-production` 环境串行执行，只接受与 main 当前提交一致的正式版。PR、合并队列、手动 CI 和普通 main 推送都不更新官网。
 - **纯静态边界**：`next.config.js` 的 `output: 'export'`、`wrangler.json` 的 `assets.directory` 与 CI 上传目录一致。Wrangler 没有 `main` 脚本、不使用 `run_worker_first`，没有 Next.js 运行时、图片处理或请求函数。
 - **路径**：静态别名和响应头由 [scripts/website-static.mjs](../scripts/website-static.mjs) 在构建后写入产物。`/en`、`/zh-CN`、两种法律页地址可直接访问，未知路径返回 404。`html_handling` 为 `none`，避免平台自动去掉法律页规范地址的 `.html`。站内链接始终用路径；生产地址的内容真源是 `lib/site.ts`，法律页 canonical 和 robots 的 Sitemap 同步核对。
 - **语言选择**：生产根路径先读有效的 `NEXT_LOCALE` 会话 Cookie，否则按 Cloudflare 已按权重排序的浏览器首选语言选择：`zh` 和 `zh-*` 到中文，其余与未知语言到英文。最高优先级是不支持的语言时回退英文，不扫描较低优先级的语言。中文根请求由 URL Transform Rule 改写到内部跳转路径，再由静态重定向发出 302，保留查询参数；跳转响应不缓存。语言切换用完整页面导航，以便响应规则更新会话 Cookie。
-- **统计**：`cloudflare/production.json` 是生产 `NEXT_PUBLIC_*` 构建变量的唯一来源。普通 `pnpm run build` 不读取它；main 使用 `pnpm run build --production`。站点令牌是公开值，密钥不得写进这个文件。没有令牌就不加载统计、不写地区 Cookie、不显示同意卡片；本地可显式传入测试令牌。
+- **统计**：`cloudflare/production.json` 是生产 `NEXT_PUBLIC_*` 构建变量的唯一来源。普通 `pnpm run build` 不读取它；正式版发布时使用 `pnpm run build --production`。站点令牌是公开值，密钥不得写进这个文件。没有令牌就不加载统计、不写地区 Cookie、不显示同意卡片；本地可显式传入测试令牌。
 - **地区与缓存**：页面 HTML 对所有人相同。带统计的静态响应先清除地区标记，Cloudflare 响应头规则在无需先询问的国家覆盖为 `annhub-region=outside`；没有国家规则的主机默认先问。国家集合直接来自 `lib/consent.ts`，不维护第二份清单。地区规则先执行，语言 Cookie 规则追加执行，避免互相覆盖。Cloudflare Web Analytics 使用手动嵌入，禁止代理自动注入；AI 爬虫策略仍按 [seo-geo.md §6](../docs/product/seo-geo.md) 配置。
 
 本地路由验收（先启动静态预览）：

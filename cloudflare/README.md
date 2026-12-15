@@ -4,14 +4,14 @@
 
 ## 配置真源
 
-| 内容                           | 文件                                                        |
-| ------------------------------ | ----------------------------------------------------------- |
-| 静态目录、域名与 Wrangler 配置 | [website/wrangler.json](../website/wrangler.json)           |
-| 生产公开构建变量               | [production.json](production.json)                          |
-| 语言、地区与 www 规则          | [site-rules.mjs](site-rules.mjs)                            |
-| 国家集合、地区 Cookie          | [website/lib/consent.ts](../website/lib/consent.ts)         |
-| HTML 别名、缓存头、发布版本    | [scripts/website-static.mjs](../scripts/website-static.mjs) |
-| 构建、产物传递与生产发布       | [.github/workflows/ci.yml](../.github/workflows/ci.yml)     |
+| 内容                           | 文件                                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| 静态目录、域名与 Wrangler 配置 | [website/wrangler.json](../website/wrangler.json)                                                                |
+| 生产公开构建变量               | [production.json](production.json)                                                                               |
+| 语言、地区与 www 规则          | [site-rules.mjs](site-rules.mjs)                                                                                 |
+| 国家集合、地区 Cookie          | [website/lib/consent.ts](../website/lib/consent.ts)                                                              |
+| HTML 别名、缓存头、发布版本    | [scripts/website-static.mjs](../scripts/website-static.mjs)                                                      |
+| 构建、产物传递与生产发布       | [release.yml](../.github/workflows/release.yml) 和 [deploy-website.yml](../.github/workflows/deploy-website.yml) |
 
 Wrangler 的精确版本只写在官网的 `package.json`，本地预览与部署任务读取同一个版本。`production.json` 只能放 `NEXT_PUBLIC_*` 字符串，不能放密钥。`pnpm run check:consistency` 防止这些位置漂移。
 
@@ -42,18 +42,20 @@ Wrangler 的精确版本只写在官网的 `package.json`，本地预览与部�
    node scripts/cloudflare-rules.mjs --print
    ```
 
-5. 检查生产域名已有的 DNS/自定义域名绑定。Wrangler 可以创建自定义域名，但有冲突的既有 CNAME 需要先解除；在维护窗口完成这一步，再启用部署开关并合并分支。首次部署会按配置创建/更新 `annhub.org` 与 `www.annhub.org` 的绑定。
+5. 检查生产域名已有的 DNS/自定义域名绑定。Wrangler 可以创建自定义域名，但有冲突的既有 CNAME 需要先解除；在维护窗口完成这一步，再启用部署开关、合并分支并发布正式版。首次部署会按配置创建/更新 `annhub.org` 与 `www.annhub.org` 的绑定。
 6. 首次部署后核对生产 SHA、根路径中英文协商、www 跳转、法律页、未知路径 404、地区 Cookie。真实欧洲出口与非欧洲出口分别核对一次；发送伪造的 `CF-IPCountry` 请求头不能替代这个验证。没有完成这些线上检查前，不能把部署标记为生产已验收。
 
 API 凭证只放 GitHub Secrets 或本机进程环境，不要提交到仓库或贴到日志。首次账户授权、既有域名冲突和旧路由清理不由普通代码构建自动完成。
 
 ## 日常发布
 
-main 的 website job 构建生产静态文件、启动本地 Wrangler 检查路由，然后上传 `website-static-<SHA>`，保留一天。`ci-pass` 通过才执行部署；部署 job 下载本次运行的同名产物，检查版本和文件完整性，同步 zone 规则、上传文件，并访问生产站点验收。它只安装精确版本的 Wrangler CLI，不安装整套网站依赖，也不重复构建。
+main 的 CI 只构建本地预览。推送版本标签后，`release.yml` 等待同一提交的 main CI 通过并发布商店包。开启部署且 GitHub Release 为公开正式版时，它用 `repository_dispatch` 发送 `annhub-release`，让部署工作流在受保护的 main 上执行。草稿和预发布不会发出通知。手工转为正式版后，重跑标签的发布任务以发送通知。
 
-部署串行执行，进入队列后已经落后于 main 的提交会跳过。失败后可在产物仍有效时重跑失败 job；超过一天，重跑整个 CI 重新产生同一提交的产物。只有 main 当前提交可发布。
+`deploy-website.yml` 要求标签、通知和 main 对应同一提交，再核对正式版与主分支 CI。网站构建任务生成生产文件并用 Wrangler 检查路由，上传 `website-static-<SHA>` 并保留一天。部署任务使用本次运行的同名产物，检查版本和文件完整性，同步 zone 规则、上传文件并验收生产站点。它只安装精确版本的 Wrangler CLI。
 
-`ci-pass` 不依赖发布 job：未启用部署、缺少凭证或 Cloudflare 发布失败不会把通过的代码检查改成失败。发布失败仍会让这一轮 workflow 报红，并保留失败步骤。上线检查失败不会自动回滚，避免把别的已完成配置改动一并撤销。
+部署串行执行，进入队列后已经落后于 main 的提交会跳过。失败后可在产物仍有效时重跑失败 job；超过一天，重跑官网部署工作流重新产生同一提交的产物。只有 main 当前提交可发布。
+
+`ci-pass` 不依赖发布 job：未启用部署、缺少凭证或 Cloudflare 发布失败不会把通过的代码检查改成失败。发布失败仍会让官网部署工作流报红，并保留失败步骤。上线检查失败不会自动回滚，避免把别的已完成配置改动一并撤销。
 
 ## 边缘规则
 
@@ -85,4 +87,4 @@ node scripts/smoke-website.mjs
 
 `--local` 验证页面、资源、导航数据、别名、默认跳转和 404；它不声称验证 Cloudflare zone 规则。单测覆盖规则生成、国家集合、规则同步对其他规则的保留和错误处理。线上脚本还检查语言 Cookie 优先级与查询串，CI 额外核对部署的 SHA。部署刚完成的几秒内 Cloudflare 仍在切换版本，页面和它引用的资源可能来自不同版本，所以 CI 先等 `/__deployment.json` 连续多次返回这个 SHA 再断言，限时内等不到就算失败；断言只跑一次，`--local` 不等待。
 
-需要暂停发布时将仓库变量 `CLOUDFLARE_DEPLOY_ENABLED` 设为 `false`。日常回退通过撤销问题提交并合入 main，重新经过同一套检查与发布；Cloudflare 版本回退不自动恢复 zone 规则，不能只回退静态文件就假定配置也一起恢复。
+需要暂停发布时将仓库变量 `CLOUDFLARE_DEPLOY_ENABLED` 设为 `false`。日常回退通过撤销问题提交并合入 main，等检查通过后发布新的正式版；Cloudflare 版本回退不自动恢复 zone 规则，不能只回退静态文件就假定配置也一起恢复。

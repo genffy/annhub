@@ -42,7 +42,7 @@ function fixture() {
   for (const locale of ['en', 'zh-CN']) {
     writeFileSync(
       join(directory, `${locale}.html`),
-      `<html lang="${locale}"><h1>AnnHub</h1><script src="/_next/app.js"></script><link href="/_next/app.css"><link rel="canonical" href="https://annhub.org/${locale}">FAQPage SoftwareApplication</html>`,
+      `<html lang="${locale}"><h1>AnnHub</h1><article id="translate"><span class="ah-t-translate"></span><p lang="en">Try again</p><p lang="zh-CN">重试</p></article><script src="/_next/app.js"></script><link href="/_next/app.css"><link rel="canonical" href="https://annhub.org/${locale}">FAQPage SoftwareApplication</html>`,
     )
   }
   prepareStatic({ directory, revision: 'a'.repeat(40), production: true, analytics: true })
@@ -62,6 +62,16 @@ describe('the deployed static artifact', () => {
     writeFileSync(join(directory, 'outside.js'), 'outside')
     writeFileSync(page, original.replace('/_next/app.js', '/_next/%2e%2e/outside.js'))
     expect(() => checkWebsiteExport({ directory })).toThrow('outside _next')
+  })
+
+  it.each(['en', 'zh-CN'])('rejects a missing translation example or translation result on %s', locale => {
+    const directory = fixture()
+    const page = join(directory, `${locale}.html`)
+    const html = readFileSync(page, 'utf8')
+    for (const marker of ['id="translate"', 'ah-t-translate', '<p lang="en">', '<p lang="zh-CN">']) {
+      writeFileSync(page, html.replace(marker, ''))
+      expect(() => checkWebsiteExport({ directory })).toThrow(`Missing selection translation example: ${locale}`)
+    }
   })
 
   it('requires the exact verified production revision', () => {

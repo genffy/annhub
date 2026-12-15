@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowUpRight, Bookmark, Check, Download, Ellipsis, Link as LinkIcon, MessageSquareText, RotateCcw, Scan } from 'lucide-react'
+import { ArrowUpRight, Bookmark, Check, Download, Ellipsis, Languages, Link as LinkIcon, MessageSquareText, RotateCcw, Scan } from 'lucide-react'
 import { Ic } from './parts'
 import type { RetriesPage } from './sample'
 import type { ProductUi } from './types'
@@ -9,7 +9,9 @@ const cssVar = (name: string, value: string): CSSProperties => ({ [name]: value 
 
 // ── overlays the extension draws on a page ───────────────────────────────────────────────────────
 
-/** Selection menu: exactly two items, Clip then Screenshot — icon-only, the names live in the tip and the accessible name (docs/product/extension.md §2.1). */
+type SelectionAction = 'clip' | 'screenshot' | 'translate'
+
+/** The top-level page menu follows docs/product/extension.md §2.1. */
 export function SelectionMenu({
   ui,
   hover,
@@ -18,14 +20,15 @@ export function SelectionMenu({
   className = '',
 }: {
   ui: ProductUi
-  hover?: 0 | 1
-  tip?: 'clip' | 'screenshot'
-  onPick?: (kind: 'clip' | 'screenshot') => void
+  hover?: 0 | 1 | 2
+  tip?: SelectionAction
+  onPick?: (kind: SelectionAction) => void
   className?: string
 }) {
   const items = [
     { kind: 'clip' as const, icon: Bookmark, label: ui.menu.clip, hint: ui.menu.clipHint },
     { kind: 'screenshot' as const, icon: Scan, label: ui.menu.screenshot, hint: ui.menu.screenshotHint },
+    { kind: 'translate' as const, icon: Languages, label: ui.menu.translate, hint: ui.menu.translateHint },
   ]
   const tipped = items.find(i => i.kind === tip)
   return (

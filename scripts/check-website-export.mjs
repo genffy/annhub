@@ -32,6 +32,12 @@ export function checkWebsiteExport({ directory = websiteOutput, revision, produc
       ['FAQPage', 'SoftwareApplication', `${SITE_ORIGIN}/${locale}`].every(text => html.includes(text)),
       `Missing SEO content: ${locale}`,
     )
+    const example = /<article id="translate"[^>]*>([\s\S]*?)<\/article>/.exec(html)?.[1] ?? ''
+    const source = locale === 'en' ? 'zh-CN' : 'en'
+    assert.ok(
+      example.includes('ah-t-translate') && [source, locale].every(lang => new RegExp(`<p [^>]*lang="${lang}"[^>]*>(?:<span [^>]*>)?[^<>]+`).test(example)),
+      `Missing selection translation example: ${locale}`,
+    )
     const assets = [...html.matchAll(/(?:src|href)="(\/_next\/[^"?]+)(?:\?[^" ]*)?"/g)].map(match => match[1])
     assert.ok(assets.some(path => path.endsWith('.js')) && assets.some(path => path.endsWith('.css')), `No local scripts/styles: ${locale}`)
     for (const asset of assets) {

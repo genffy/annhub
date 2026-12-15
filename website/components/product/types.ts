@@ -52,7 +52,7 @@ export interface PropertyDef {
  */
 export interface ProductUi {
   types: { clip: string; screenshot: string; highlight: string }
-  menu: { clip: string; screenshot: string; clipHint: string; screenshotHint: string }
+  menu: { clip: string; screenshot: string; translate: string; clipHint: string; screenshotHint: string; translateHint: string }
   toast: { clipped: string; undo: string; edit: string; undone: string }
   edit: { title: string; tags: string; note: string; more: string; done: string; addTag: string; blurNote: string }
   block: { clip: string; shot: string; download: string; more: string; clipped: string }
