@@ -36,6 +36,6 @@ mkdir -p "$ANNHUB_TEST_DIR" && rsync -a --delete .output/chrome-mv3/ "$ANNHUB_TE
 printf '%s\n' "$ANNHUB_TEST_DIR/chrome-mv3"
 ```
 
-第一次把最后输出的真实路径传给 `install_extension`，之后每次重建并同步，对同一个扩展 ID 调 `reload_extension`；目录被系统清掉后在同一路径重建，ID 不变。实测 content script 注入时，在页面上选中一段文字应出现「剪藏 / 截图」两钮菜单（`[data-ann-ui="selection-menu"]`）。只操作该 MCP 的独立 profile，终止进程时须精确匹配其 `--user-data-dir`，不要影响日常 Chrome。
+第一次把最后输出的真实路径传给 `install_extension`，之后每次重建并同步，对同一个扩展 ID 调 `reload_extension`；目录被系统清掉后在同一路径重建，ID 不变。实测 content script 注入时，在页面上选中一段文字应出现「剪藏 / 截图 / 翻译」菜单（`[data-ann-ui="selection-menu"]`）。只操作该 MCP 的独立 profile，终止进程时须精确匹配其 `--user-data-dir`，不要影响日常 Chrome。
 
 `download-performance.spec.ts` 用本地夹具服务器测量 20 次下载，每次 10 张约 1.97 MB 的 PNG，断言 95 分位低于 5 秒并附上 JSON 测量结果；它验证本地转换、取回与落盘开销，真实图床网络表现仍按 download.md §9 验收。`download-benchmark.png` 是 1024×640 的确定性 RGB 噪声图（随机种子 417，PNG 无损压缩级别 0），不含用户内容。

@@ -6,15 +6,16 @@ test.describe('selection clip (capture.md §6.1, extension.md §2.1)', () => {
     await clearLibrary(context)
   })
 
-  test('the menu offers exactly clip and screenshot, in that order, icon-only with readable names (visual.md §3, RV-CAP-12)', async ({ page }) => {
+  test('the menu offers clip, screenshot and translate, in that order, icon-only with readable names (visual.md §3, RV-CAP-12)', async ({ page }) => {
     test.slow()
     await page.goto(`${getCapturePageUrl()}?token=abc&utm_source=rss`)
     const menu = await selectUntilMenu(page, '#intro-p')
 
     const actions = menu.locator('.ann-menu-action')
-    await expect(actions).toHaveCount(2)
+    await expect(actions).toHaveCount(3)
     await expect(actions.nth(0)).toHaveAccessibleName('剪藏')
     await expect(actions.nth(1)).toHaveAccessibleName('截图')
+    await expect(actions.nth(2)).toHaveAccessibleName('翻译')
     await expect(actions.nth(0)).toHaveAttribute('title', '剪藏')
 
     await actions.nth(0).click()

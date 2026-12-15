@@ -172,7 +172,7 @@ export const zhCN: LandingCopy = {
   trust: {
     eyebrow: '本地优先',
     title: '你的材料，不应该成为使用工具的代价',
-    body: '扩展把一切留在浏览器本地：条目与图片在 IndexedDB，设置与本地指标在 `chrome.storage`。没有账号，没有 AnnHub 服务器，也没有 AI 服务。',
+    body: '扩展把一切留在浏览器本地：条目与图片在 IndexedDB，设置与本地指标在 `chrome.storage`。AnnHub 无需账号，不向云端 AI 服务发送内容。',
     items: [
       { title: '断网照常用', body: '采集、阅读、检索、整理和导出都不依赖网络。' },
       { title: '不默认上传', body: '正文、URL、标题和你整理的内容不会发往 AnnHub 或任何第三方。' },

@@ -7,6 +7,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 
 const ICON_PATHS = {
   'bookmark': [['path', { d: 'm19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z' }]],
+  'languages': [['path', { d: 'm5 8 6 6m-7 0 6-6 2-3M2 5h12M7 2h1m14 20-5-10-5 10M14 18h6' }]],
   'scan': [
     ['path', { d: 'M3 7V5a2 2 0 0 1 2-2h2' }],
     ['path', { d: 'M17 3h2a2 2 0 0 1 2 2v2' }],

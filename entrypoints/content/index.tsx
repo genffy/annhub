@@ -3,7 +3,7 @@
  * extension.md §2.1, §3). Everything it renders is an overlay of the
  * extension's own; the page itself is never modified and keeps no mark.
  *
- * Surfaces: the two-action selection menu, the block-clip hover entry and
+ * Surfaces: the selection menu and translation panel, the block-clip hover entry and
  * keyboard block mode, the screenshot session, and the clip toast with
  * undo and quick edit.
  */
@@ -19,6 +19,7 @@ import { blockClipAnchor, isClipFailure, saveBlockClip, savePlainTextSelection, 
 import { SelectionMenu, plainTextForSelection, selectableRange } from './selection-menu'
 import { enterScreenshotMode, isScreenshotSessionActive, notifyScreenshotSession } from './screenshot'
 import { downloadBlock, downloadMainArticle, onDownloadNotice } from './download-flow'
+import { showTranslation } from './translation-panel'
 import { isUserInput } from './user-input'
 import { uiText } from './ui-text'
 import { normalizeHost } from '../../core/normalize'
@@ -27,9 +28,11 @@ import type { TabMessage } from '../../types/messages'
 import { Logger } from '../../utils/logger'
 import { newEntryId } from '../../core/assets'
 import './content.css'
+import './translation.css'
 
 let selectionMenu: SelectionMenu | null = null
 let blockEntries: BlockEntries | null = null
+let dismissTranslation: (() => void) | undefined
 let lastRange: Range | null = null
 let lastPlainText: string | undefined
 let lastShadowRoot: ShadowRoot | undefined
@@ -66,6 +69,13 @@ function wireSelectionMenu(): void {
     // viewport; a same-origin child frame offers clipping only (capture.md §3).
     ...(isTopFrame()
       ? {
+          onTranslate: (text: string, range: Range) => {
+            selectionMenu?.dismiss()
+            blockEntries?.hide()
+            dismissTranslation = showTranslation(text, range, () => {
+              dismissTranslation = undefined
+            })
+          },
           onScreenshot: () => {
             // The selection itself becomes the pending frame: Enter confirms,
             // arrows nudge, Esc cancels — the keyboard is never a dead end.
@@ -86,7 +96,7 @@ function wireSelectionMenu(): void {
     if (isAnnotationLayerActive()) return
     // let the selection settle before reading it
     window.setTimeout(() => {
-      if (isAnnotationLayerActive()) return
+      if (isAnnotationLayerActive() || dismissTranslation) return
       const path = event.composedPath()
       const shadowRoot =
         path.find((node): node is ShadowRoot => node instanceof ShadowRoot) ??
@@ -113,7 +123,7 @@ function wireSelectionMenu(): void {
     selectionSettleTimer = window.setTimeout(() => {
       selectionSettleTimer = null
       if (blockEntries?.isBlockModeActive()) return
-      if (isAnnotationLayerActive()) return
+      if (isAnnotationLayerActive() || dismissTranslation) return
       const selection = document.getSelection()
       if (!selection || !selection.toString().trim()) {
         if (!selectionMenu?.isShowing()) return
@@ -142,6 +152,7 @@ function wireSelectionMenu(): void {
   const onPointerDown = (event: PointerEvent): void => {
     if (!isUserInput(event)) return
     if (insideOwnUi(event)) return
+    dismissTranslation?.()
     if (selectionMenu?.isShowing()) {
       selectionMenu.dismiss()
       // a click on the page closed the menu: the block under the pointer pauses (capture.md §6.2 暂停)
@@ -177,7 +188,7 @@ function wireBlockEntries(): void {
   })
   const gate = {
     enabled: async () => {
-      if (isAnnotationLayerActive()) return false
+      if (isAnnotationLayerActive() || dismissTranslation) return false
       return (await settings()).blockEntryEnabled !== false
     },
     siteDisabled: async (host: string) => isBlockSiteDisabled(host, await settings()),
@@ -320,6 +331,7 @@ export default defineContentScript({
     chrome.runtime.onMessage.addListener((message: TabMessage) => {
       // the shortcuts and notices belong to the top frame; a child frame that still hears them stays out of it
       if (!isTopFrame()) return
+      if (message?.type === 'TRIGGER_SCREENSHOT' || message?.type === 'TRIGGER_BLOCK_MODE' || message?.type === 'TRIGGER_ANNOTATE') dismissTranslation?.()
       if (message?.type === 'TRIGGER_SCREENSHOT') {
         // the screenshot shortcut carries the ink, like the layer's own button (annotate.md §1.1)
         const layer = getActiveAnnotationLayer()

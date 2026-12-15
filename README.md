@@ -61,10 +61,11 @@ Page annotation, tab recording and downloading a page’s article have no defaul
 
 ## Local-first and privacy
 
-- Entries, images, settings and local counters stay in the browser (IndexedDB and `chrome.storage`). There is no account, no AnnHub server and no AI service.
+- Entries, images, settings and local counters stay in the browser (IndexedDB and `chrome.storage`). There is no account, AnnHub server or cloud AI service.
 - Page text, URLs, titles and what you organise are never sent to AnnHub or to any third party.
 - The extension reads only what you point at: a text selection, a block, a screenshot, or an explicit page download.
-- The only outbound requests are made by the background after your click, to addresses the page itself references, without credentials and only to public addresses: the cross-origin images an element screenshot contains, and the media a Markdown-folder download declares.
+- In a source build, select text in a top-level page and choose **Translate** to compare the original, switch languages or copy the translation. This uses the browser’s on-device translation support for the current page. The browser may need to download language packs on first use. You can pick the source language if detection is unavailable. AnnHub keeps no translation history.
+- Outbound requests for capture and downloads are made by the background after your click, to addresses the page itself references, without credentials and only to public addresses: the cross-origin images an element screenshot contains, and the media a Markdown-folder download declares.
 - No remote code is loaded: extension pages run only the scripts the extension ships.
 
 The permissions the extension asks for, and why, are listed in [permissions.md](docs/product/permissions.md) (Chinese). The public [privacy policy](https://annhub.org/privacy-policy.html) is bilingual.

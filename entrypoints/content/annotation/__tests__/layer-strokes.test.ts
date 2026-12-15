@@ -158,6 +158,7 @@ describe('the strokes of the drawing tools (annotate.md §1.2)', () => {
     setScroll(0, 300)
     const pinned = document.createElement('div')
     pinned.style.position = 'fixed'
+    document.body.append(pinned) // computed styles require a connected element
     stackAt(pinned)
     drag('pen', [
       { x: 600, y: 28 },
