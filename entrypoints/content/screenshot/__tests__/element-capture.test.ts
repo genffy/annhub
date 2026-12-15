@@ -52,7 +52,7 @@ describe('a scrolled carousel is rebuilt inside the clone (issue #103)', () => {
     restoreScrollPositions(scroller, clone)
 
     expect((clone.querySelector('#s1') as HTMLElement).style.visibility).toBe('hidden')
-    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-100px, 0px)')
+    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-100px)')
     expect((clone.querySelector('#s3') as HTMLElement).style.visibility).toBe('hidden')
     // hidden in place: removal would re-pack the remaining slides and move them off the translated spot
     expect((clone.querySelector('#s1') as HTMLElement).style.display).toBe('')
@@ -80,7 +80,7 @@ describe('a scrolled carousel is rebuilt inside the clone (issue #103)', () => {
 
     expect((clone.querySelector('#strip') as HTMLElement).style.transform).toBe('') // the strip itself stays put
     expect((clone.querySelector('#s1') as HTMLElement).style.visibility).toBe('hidden')
-    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-100px, 0px)')
+    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-100px)')
     expect((clone.querySelector('#s3') as HTMLElement).style.visibility).toBe('hidden')
   })
 
@@ -104,8 +104,8 @@ describe('a scrolled carousel is rebuilt inside the clone (issue #103)', () => {
 
     // s1 shows its right half, s2 its left half: both straddle, both are kept
     expect((clone.querySelector('#s1') as HTMLElement).style.visibility).toBe('')
-    expect((clone.querySelector('#s1') as HTMLElement).style.transform).toBe('translate(-50px, 0px)')
-    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-50px, 0px)')
+    expect((clone.querySelector('#s1') as HTMLElement).style.transform).toBe('translate(-50px)')
+    expect((clone.querySelector('#s2') as HTMLElement).style.transform).toBe('translate(-50px)')
     expect((clone.querySelector('#s3') as HTMLElement).style.visibility).toBe('hidden')
   })
 
