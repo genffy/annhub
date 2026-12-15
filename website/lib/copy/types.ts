@@ -62,6 +62,7 @@ export interface LandingCopy {
     title: string
     kinds: { id: EntryKind; name: string; body: string; caption: string }[]
     unified: { lead: string }
+    translation: { title: string; body: string; support: string; local: string; from: string; to: string; sentence: string; copy: string }
   }
   /** Page annotation and tab recording (docs/product/website.md §8, facts from annotate.md). */
   annotate: {

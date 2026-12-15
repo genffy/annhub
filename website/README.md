@@ -14,7 +14,7 @@ AnnHub 的公开网站与产品展示页。网站代码位于独立 Next.js 应�
 
 网站不得自行发明：
 
-- 还没有发布的功能（[路线图](../docs/product/roadmap.md) §2 之外的能力）。
+- 没有实现依据的功能或商店可用性承诺。商店发布范围见[路线图 §2](../docs/product/roadmap.md)，划词翻译按[网站蓝图 §7](../docs/product/website.md) 标为示意并说明适用条件。
 - [网站蓝图](../docs/product/website.md)里没有的下载或安装 CTA。
 - 未经验证的用户评价或使用人数。
 - “完全准确”“永不丢失”等无法证明的绝对承诺。

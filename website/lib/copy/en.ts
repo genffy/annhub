@@ -10,7 +10,7 @@ export const en: LandingCopy = {
     description: 'A local-first browser extension that keeps clips, highlights and screenshots with their source in one library, sorted by properties and exportable as Markdown.',
     ogImageAlt: 'Interface illustration with sample data',
     operatingSystem: 'Desktop browsers based on Chromium {version} or later',
-    updated: '2026-11-06',
+    updated: '2026-12-15',
   },
   header: {
     nav: [
@@ -78,6 +78,16 @@ export const en: LandingCopy = {
         caption: 'Select text in the library and pick a colour',
       },
     ],
+    translation: {
+      title: 'Translate a sentence as you read',
+      body: 'Select a sentence in the docs and choose Translate to read it alongside the original. Switch languages or copy the translation. Both texts stay out of your library.',
+      support: 'Look for Translate in AnnHub on an HTTPS page in a supported version of Chrome. Chrome may need to download a language pack before you can translate offline.',
+      local: 'On-device translation',
+      from: 'Chinese',
+      to: 'English',
+      sentence: 'If the server is busy, wait a few seconds before trying again.',
+      copy: 'Copy translation',
+    },
     unified: {
       lead: 'They live in one library, share one set of properties, are searched together, and export as Markdown with `frontmatter`, with highlights written as `==…==`. Read one article and take it out as a self-contained Markdown folder — images included, readable offline.',
     },
@@ -317,6 +327,8 @@ export const en: LandingCopy = {
     menu: {
       clip: 'Clip',
       screenshot: 'Screenshot',
+      translate: 'Translate',
+      translateHint: 'Translate on this device without saving to the library',
       clipHint: 'Save the selection to read and highlight later',
       screenshotHint: 'Drag an area or click an element · save as image',
     },

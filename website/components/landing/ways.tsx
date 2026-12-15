@@ -1,5 +1,5 @@
-import { ArrowRight, FileText, Library, MessageSquareText, Search, Tags } from 'lucide-react'
-import type { LandingCopy } from '@/lib/copy'
+import { ArrowRight, Copy, FileText, Languages, Library, MessageSquareText, Search, Tags } from 'lucide-react'
+import { getLandingCopy, type LandingCopy } from '@/lib/copy'
 import { HighlightBar, markdownLabels } from '../product/detail'
 import Fit from '../product/fit'
 import { Markdown } from '../product/markdown'
@@ -130,6 +130,56 @@ function Unified({ copy }: { copy: LandingCopy }) {
   )
 }
 
+function TranslationExample({ copy }: { copy: LandingCopy }) {
+  const {
+    ui,
+    ways: { translation },
+  } = copy
+  const original = getLandingCopy(copy.locale === 'en' ? 'zh-CN' : 'en')
+  return (
+    <article
+      id="translate"
+      aria-labelledby="translate-title"
+      className="anchor-target mt-8 grid items-center gap-6 rounded-lg border border-line bg-white p-5 shadow-card sm:p-8 lg:grid-cols-2 lg:gap-14"
+    >
+      <div>
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-brand-text">
+          <Ic icon={Languages} size={20} />
+          {translation.local}
+        </div>
+        <h3 id="translate-title" className="text-2xl font-bold leading-tight text-fg sm:text-[28px]">
+          {translation.title}
+        </h3>
+        <p className="mt-4 text-base leading-7 text-fg-2">{translation.body}</p>
+        <p className="mt-3 text-sm leading-6 text-fg-3">{translation.support}</p>
+      </div>
+      <figure className="rounded-md border border-line bg-canvas px-4 py-5 text-center sm:px-8">
+        <div className="mb-3 flex justify-center" aria-hidden="true">
+          <SelectionMenu ui={ui} hover={2} />
+        </div>
+        <p className="ah ah-pg bg-transparent font-serif text-base leading-7" lang={original.locale}>
+          <span className="ah-sel">{original.ways.translation.sentence}</span>
+        </p>
+        <div className="mt-4 rounded-md border border-line bg-white px-4 py-3 text-left shadow-pop">
+          <div className="flex items-center gap-2 text-sm font-medium text-fg-2">
+            {translation.from}
+            <Ic icon={ArrowRight} size={14} />
+            {translation.to}
+          </div>
+          <p lang={copy.locale} className="my-3 border-y border-line py-3 text-base leading-7 text-fg">
+            {translation.sentence}
+          </p>
+          <span className="flex items-center gap-1.5 text-sm text-brand-text">
+            <Ic icon={Copy} size={14} />
+            {translation.copy}
+          </span>
+        </div>
+        <figcaption className="mt-3 text-xs text-fg-3">{copy.meta.ogImageAlt}</figcaption>
+      </figure>
+    </article>
+  )
+}
+
 export default function Ways({ copy }: { copy: LandingCopy }) {
   const { ways } = copy
   return (
@@ -159,6 +209,7 @@ export default function Ways({ copy }: { copy: LandingCopy }) {
           ))}
         </div>
         <Unified copy={copy} />
+        <TranslationExample copy={copy} />
       </Container>
     </section>
   )

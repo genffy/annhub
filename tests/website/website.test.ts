@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { captureStrings } from '../../utils/ui-text/strings-capture'
+import { getLandingCopy } from '../../website/lib/copy'
 import { STORE_URL } from '../../website/components/landing/links'
 
 /**
@@ -22,6 +24,24 @@ function walk(dir: string, extensions: string[]): string[] {
 
 /** Everything the site is built from: code, styles, copy and the static pages. */
 const sources = ['app', 'components', 'i18n', 'lib', 'public'].flatMap(dir => walk(join(site, dir), ['.css', '.html', '.json', '.ts', '.tsx', '.txt']))
+
+describe('the on-device translation example', () => {
+  it.each(['zh-CN', 'en'])('uses the extension menu and language labels in %s', locale => {
+    const lang = locale === 'zh-CN' ? 'zh' : 'en'
+    const { ui, ways } = getLandingCopy(locale)
+    for (const action of ['clip', 'screenshot', 'translate'] as const) {
+      expect(ui.menu[action]).toBe(captureStrings[`menu.${action}`][lang])
+      expect(ui.menu[`${action}Hint`]).toBe(captureStrings[`menu.${action}.hint`][lang])
+    }
+    expect(ways.translation).toMatchObject({
+      local: captureStrings['translation.local'][lang],
+      copy: captureStrings['translation.copy'][lang],
+      from: captureStrings[lang === 'zh' ? 'translation.en' : 'translation.zh'][lang],
+      to: captureStrings[`translation.${lang}`][lang],
+    })
+    expect(ways.translation.sentence).toMatch(lang === 'zh' ? /重试|再试/ : /trying again/)
+  })
+})
 
 describe('links inside the site', () => {
   // A production origin written into a link sends a visitor on localhost, a deploy preview or a branch to the live site,

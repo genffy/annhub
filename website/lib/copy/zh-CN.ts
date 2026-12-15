@@ -10,7 +10,7 @@ export const zhCN: LandingCopy = {
     description: 'AnnHub 是本地优先的浏览器扩展：把剪藏、高亮和截图连同来源存进同一个本地库，用属性分类、随时找回，并导出为 Obsidian 读得懂的 Markdown。',
     ogImageAlt: '界面示意，使用示例数据',
     operatingSystem: 'Chromium {version} 及以上内核的桌面浏览器',
-    updated: '2026-11-06',
+    updated: '2026-12-15',
   },
   header: {
     nav: [
@@ -54,6 +54,16 @@ export const zhCN: LandingCopy = {
       { id: 'screenshot', name: '截图', body: '框选或点选，原位标注，遮住身份信息；长文章能拼成一张整页长图。', caption: '截图选区里的标注与工具栏' },
       { id: 'highlight', name: '高亮', body: '回到资料库里读剪藏，选中重点、写下想法；不改动原网页。', caption: '在资料库里选中文字，点一种颜色划高亮' },
     ],
+    translation: {
+      title: '读外文文档，选中一句就能翻译',
+      body: '选中看不懂的句子，点「翻译」，在原文旁对照译文。可以切换语言、复制译文，原文和译文都不会存进资料库。',
+      support: '在支持本机翻译的 Chrome 中打开 HTTPS 网页，查看 AnnHub 菜单里是否有「翻译」。首次使用可能需要联网下载语言包，之后可离线使用。',
+      local: '本机翻译',
+      from: '英文',
+      to: '中文',
+      sentence: '如果服务器繁忙，请等待几秒后再试。',
+      copy: '复制译文',
+    },
     unified: {
       lead: '它们在同一个库里，用同一套属性分类、一起检索，导出为带 `frontmatter` 的 Markdown，高亮写成 `==…==`；读到一篇文章，也能一次点击连同图片取成一个断网可读的 Markdown 文件夹。',
     },
@@ -266,7 +276,14 @@ export const zhCN: LandingCopy = {
   notFound: { title: '找不到这个页面', reason: '这个地址不存在，或者页面已经移走。', library: '体验资料库', home: '回到首页' },
   ui: {
     types: { clip: '剪藏', screenshot: '截图', highlight: '高亮' },
-    menu: { clip: '剪藏', screenshot: '截图', clipHint: '保存选中的内容，之后在资料库里读和高亮', screenshotHint: '框选区域或单击元素 · 保存为图片' },
+    menu: {
+      clip: '剪藏',
+      screenshot: '截图',
+      clipHint: '保存选中的内容，之后在资料库里读和高亮',
+      screenshotHint: '框选区域或单击元素 · 保存为图片',
+      translate: '翻译',
+      translateHint: '在本机翻译选中文字，不保存到资料库',
+    },
     toast: { clipped: '已剪藏', undo: '撤销', edit: '编辑', undone: '已撤销' },
     edit: { title: '标题', tags: '标签', note: '备注', more: '更多属性', done: '完成', addTag: '添加标签…', blurNote: '失焦即保存' },
     block: { clip: '剪藏', shot: '截图', download: '下载', more: '更多', clipped: '已剪藏' },
