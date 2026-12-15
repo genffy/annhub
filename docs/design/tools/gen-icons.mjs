@@ -14,6 +14,7 @@ const ICONS = [
   'bookmark',
   'highlighter',
   'scan',
+  'languages',
   'library',
   'images',
   'image',

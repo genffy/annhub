@@ -1,0 +1,94 @@
+[data-ann-ui='selection-menu'] .ann-menu-translate::before {
+  display: none;
+}
+[data-ann-ui='selection-menu'] .ann-menu-translate {
+  color: var(--annov-pill-accent);
+}
+
+[data-ann-ui='translation'] {
+  all: initial;
+  position: fixed;
+  z-index: 2147483646;
+  box-sizing: border-box;
+  width: min(360px, 100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  border: 1px solid var(--annov-border);
+  border-radius: 14px;
+  background: var(--annov-surface);
+  color: var(--annov-text);
+  box-shadow: var(--annov-shadow);
+  font:
+    14px/1.6 system-ui,
+    sans-serif;
+  color-scheme: light dark;
+}
+
+[data-ann-ui='translation'] .ann-tr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--annov-muted);
+  font-size: 12px;
+}
+
+[data-ann-ui='translation'] :is(button, select) {
+  all: revert;
+  box-sizing: border-box;
+  color: var(--annov-text);
+  border: 1px solid var(--annov-border);
+  background: var(--annov-surface);
+  border-radius: 7px;
+  font:
+    500 13px system-ui,
+    sans-serif;
+  height: 30px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+
+[data-ann-ui='translation'] select {
+  min-width: 0;
+  flex: 1;
+}
+
+[data-ann-ui='translation'] button[hidden] {
+  display: none;
+}
+
+[data-ann-ui='translation'] button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  margin-left: auto;
+  color: var(--annov-accent-text);
+  border: 0;
+}
+
+[data-ann-ui='translation'] button:hover {
+  background: var(--annov-accent-soft);
+}
+
+[data-ann-ui='translation'] :is(button, select):focus-visible {
+  outline: 2px solid var(--annov-accent-text);
+}
+
+[data-ann-ui='translation'] :is(.ann-tr-original, .ann-tr-result) {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  overflow: auto;
+  margin: 10px 0;
+  max-height: 32vh;
+}
+
+[data-ann-ui='translation'] .ann-tr-original {
+  font-size: 13px;
+  max-height: 14vh;
+  color: var(--annov-muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--annov-border);
+}

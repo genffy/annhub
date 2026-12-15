@@ -34,6 +34,14 @@ describe('privacy policy', () => {
     }
   })
 
+  it.each([
+    ['en', /on-device translation/i, /download language packs/i, /scripts can read it/i, /does not send the text/i],
+    ['zh-CN', /本机翻译/, /下载语言包/, /页面脚本可以读取/, /不把原文或译文发往服务器/],
+  ])('explains local translation and page visibility in %s', (locale, translation, download, visibility, local) => {
+    const section = privacy.split('<section lang="' + locale + '"')[1]?.split('</section>')[0] ?? ''
+    for (const disclosure of [translation, download, visibility, local]) expect(section).toMatch(disclosure)
+  })
+
   it('does not claim permissions the manifest no longer asks for', () => {
     const { permissions } = manifestPermissions()
     for (const [, name] of privacy.matchAll(/<tr><td><code>([a-zA-Z]+)<\/code>/g)) {

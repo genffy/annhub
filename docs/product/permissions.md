@@ -5,13 +5,14 @@
 ## 1. 数据边界
 
 1. 采集只在用户主动选中、指一下或框选截图时读取页面内容，不读取用户没有指认的内容。
-2. 条目、图片、设置和本地指标只保存在浏览器本地（[storage.md §1](storage.md)）。不把页面内容、URL、标题或用户整理的内容发往 AnnHub 或任何第三方服务；没有账号、云端和 AI 服务。
+2. 条目、图片、设置和本地指标只保存在浏览器本地（[storage.md §1](storage.md)）。不把页面内容、URL、标题或用户整理的内容发往 AnnHub 或任何第三方服务；没有账号或云端 AI 服务。
 3. 截图的“上次取景框”记忆只由扩展后台保存在 `chrome.storage.session` 里：每个标签页一份，只对拍下它的网页有效，导航到别的页面、关闭标签页或重启浏览器即清除。它不写进网页的 `sessionStorage`，网站脚本和扩展注入页面的脚本都读不到它（[screenshot.md §1.4](screenshot.md)）。
 4. 采集会产生的出站请求只有两种，都由扩展后台发起、只指向页面自己引用的地址，不带凭据，只接受公网地址：截图时代取页面里的跨域图片（[screenshot.md §2](screenshot.md)），下载时取回页面或剪藏里声明的媒体（图片与直链的视频、音频，[download.md §5](download.md)）。剪藏入库时图片只保留原地址，阅读视图不联网加载（[capture.md §3.1](capture.md)）。
 5. 扩展页面只执行扩展自带的脚本，不加载远程代码。
 6. 本地指标只在本机计算，以聚合数字展示、不展示正文，也不提供导出或上传入口（[metrics.md §10](metrics.md)）。
 7. 录屏只在用户从工具栏弹窗或快捷键开始之后，采集当前标签页的画面与声音；勾选了“带麦克风”时加上麦克风。它们只写进下载到本机的视频文件，不入库，不上传（[annotate.md §2](annotate.md)）。麦克风没有对应的清单权限，由浏览器在第一次使用时询问用户。
 8. 下载的产物归属记录只在 `chrome.storage.local` 里存每条产物路径与来源身份的哈希和一个时间戳，最多 500 条、超出删最旧的；地址、标题与文件名不进这份记录（[download.md §6.2](download.md)）。
+9. 划词翻译只把选中文字交给浏览器的本机语言检测与翻译功能。浏览器可能需要联网获取语言包，扩展不发送选文或译文，不保存翻译历史。译文和其他页面浮层一样显示在网页中，页面脚本可见。
 
 ## 2. 权限
 
@@ -35,7 +36,7 @@
 - `scripting`：不申请。快捷键不需要它兜底：页面脚本由扩展清单静态注册、覆盖所有页面；内容脚本尚未就绪的页面上刷新一次即可，`chrome://` 等受限页面由工具栏弹窗兜底（[extension.md §2.6](extension.md)）。
 - `history`、`bookmarks`、`cookies`、`webRequest`、`nativeMessaging`、`clipboardRead`：用不到。下载的媒体取回不带用户的 cookie（[download.md §5.3](download.md)）。
 - `declarativeNetRequestWithHostAccess`：不申请。它只服务取图时还原页面的 Referer，作为单独的一次交付再评估（[validation.md](validation.md) D-86）。
-- `clipboardWrite`：不申请。截图的“复制”发生在用户在页面里点击或按键之后，由页面里的脚本直接写入剪贴板，不需要这项权限，安装时也就没有它带来的权限警告（依据与验证见 [market.md §4.4](market.md)）。代价是 `http:` 页面上浏览器不开放剪贴板接口，复制改为提示下载（[screenshot.md §4.2](screenshot.md)）。
+- `clipboardWrite`：不申请。截图的“复制”和“复制译文”发生在用户在页面里点击或按键之后，由页面里的脚本直接写入剪贴板，不需要这项权限，安装时也就没有它带来的权限警告（依据与验证见 [market.md §4.4](market.md)）。代价是 `http:` 页面上浏览器不开放剪贴板接口，复制改为提示下载（[screenshot.md §4.2](screenshot.md)）。
 - `unlimitedStorage`：截图入库前先检查配额，不足时提示导出，而不是静默申请更大的空间（[storage.md §3](storage.md)）。
 
 ## 5. 最低浏览器版本

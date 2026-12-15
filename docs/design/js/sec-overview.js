@@ -31,7 +31,7 @@ function secOverview() {
     <table class="sp-table">
       <thead><tr><th style="width:170px">界面</th><th>职责</th><th style="width:230px">依据</th><th style="width:70px"></th></tr></thead>
       <tbody>
-        ${rowOf('选区菜单', '选中文本后选择剪藏或截图；悬停给出一句后果；中英文界面', 'extension §2.1 · capture §2', 'ext-flow')}
+        ${rowOf('选区菜单', '选中文本后选择剪藏、截图或翻译；悬停给出一句后果；中英文界面', 'extension §2.1 · capture §2', 'ext-flow')}
         ${rowOf('选区剪藏', '一次点击保存；约 3 秒内撤销；编辑标题、标签、备注', 'extension §3 · capture §6', 'ext-clip')}
         ${rowOf('区块剪藏', '指针停在帖子、代码块、一节或整篇文章上，胶囊里一次点击保存整块；位置避开页面自己的控件；键盘有区块模式', 'capture §6.2 · market §4.3', 'ext-block')}
         ${rowOf('截图', '区域 / 元素截图，原位标注、匿名与马赛克；保存为截图条目，或复制到剪贴板', 'screenshot §1–§5', 'ext-shot')}

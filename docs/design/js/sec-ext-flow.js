@@ -24,7 +24,7 @@ function extFlowGroup() {
     w: 760,
     body: miniView(`${article({ sel: 'sel' })}${hoverMenu({ anchor: '.the-sel', hover: 0, pin: 1, tip: `${tipFor('clip')}${pin(2, 'pin-b')}` })}`, 400),
     notes: [
-      '选区菜单只有<b>两项</b>：剪藏、截图，顺序固定；每项只有一个图标（30px 方形），名词在悬停/聚焦的后果卡片与读屏名称里。图标带各自类型的色相。<b>菜单里没有高亮</b>：划重点发生在资料库里读剪藏的时候。',
+      '顶层页面选区菜单依次为<b>剪藏、截图、翻译</b>；每项只有一个图标（30px 方形），名词在悬停/聚焦的后果卡片与读屏名称里。图标带各自类型的色相。<b>菜单里没有高亮</b>：划重点发生在资料库里读剪藏的时候。',
       '悬停或键盘聚焦约 300ms，动作旁出现一句后果，让两种保存方式的差别在入口就看得见。',
       '<b>没有表单，没有“稍后整理”</b>：剪藏一次点击完成；阅读、高亮、标签和属性都放到保存之后。',
     ],
@@ -40,12 +40,12 @@ function extFlowGroup() {
         <div class="vs g10"><div class="mh b t-sm muted">English UI</div><div style="position:relative;padding-top:58px">${hoverMenu({ static: true, lang: 'en', hover: 0, tip: tipFor('clip', 'en') })}</div></div>
         <div class="help">界面语言随浏览器界面语言：中文系语言显示中文，其他语言显示英文，没有手动切换。每条文案同时给出两种语言，保存到条目里的用户内容不翻译。</div>
       </div></div>`,
-    notes: ['英文界面的菜单只有两个图标，名词在提示与读屏名称里：Clip / Screenshot。悬停提示也成对给出（“Save what you selected; read and highlight it in the library later”）。'],
+    notes: ['英文界面的三个图标依次为 Clip / Screenshot / Translate。悬停提示也成对给出（“Save what you selected; read and highlight it in the library later”）。'],
   })
 
   const cell = (h, ...c) => `<tr><td>${h}</td>${c.map(x => `<td>${x}</td>`).join('')}</tr>`
   const paths = `<div class="sp-card ui" style="margin-top:22px;max-width:1180px">
-    <h5>两种页面采集，一种库内高亮</h5><p>页面里只做“留下”：剪藏（选区或整块）与截图，页面上不留任何记号。要读懂、划重点，等保存之后在资料库里做。</p>
+    <h5>两种页面采集，一种库内高亮</h5><p>页面里的剪藏和截图用于保存，翻译用于临时对照。高亮在资料库里阅读时添加。</p>
     <table class="sp-table"><thead><tr><th style="width:90px"></th><th>${tchip('clip')} 选区</th><th>${tchip('clip')} 区块</th><th>${tchip('screenshot')}</th><th><span class="tchip t-highlight">${I('highlighter')}高亮</span> 在资料库里</th></tr></thead><tbody>
       ${cell('入口', '选区菜单“剪藏”', '指针停在区块上，胶囊里的“剪藏”', '选区菜单“截图”；<kbd>⌘</kbd><kbd>⇧</kbd><kbd>S</kbd>；区块胶囊里的“截图”', '阅读视图或抽屉里选中原文，点一个颜色')}
       ${cell('保存什么', '选中的内容（Markdown）和语境', '整个区块（Markdown），区块自己的永久链接', '处理后的图片', '剪藏里的一段标注：范围、颜色、备注')}
@@ -54,8 +54,20 @@ function extFlowGroup() {
       ${cell('资料库里', '“剪藏”视图', '“剪藏”视图', '“截图”视图，画廊', '“高亮”视图，按剪藏分组')}</tbody></table></div>`
 
   return group(
-    { id: 'ext-flow', title: '页面内入口：选区菜单', small: 'extension §2.1', desc: '用户选中文本后的第一个决定：留下文字，还是保存画面。两条路径都是一步完成；读懂与划重点留到资料库。' },
+    { id: 'ext-flow', title: '页面内入口：选区菜单', small: 'extension §2.1', desc: '用户选中文字后可以剪藏、截图，或直接在原处对照译文。' },
     row(menu, lang),
+    row(board({
+      title: '划词翻译 · 本机对照',
+      ref: 'extension §2.1',
+      w: 500,
+      body: `<div class="ui" style="padding:24px;background:var(--surface-2)"><div class="qe vs g10" style="width:332px;padding:14px;margin:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px">
+        <div class="hs between">${I('languages')} 英文 ${I('chevron-down')} → 中文 ${I('chevron-down')} ${I('x')}</div>
+        <div class="t-sm muted" lang="en">${SEL_TEXT}</div>
+        <div>消费者向上游发出需求信号，让生产者放慢速度、暂停，或丢弃无法交付的任务。</div>
+        <div class="hs between t-sm"><span class="muted">本机翻译</span><span class="link">${I('clipboard-copy')} 复制译文</span></div>
+      </div></div>`,
+      notes: ['检测后可手选语言，切换即重译。下载语言包时显示进度，失败可重试。', '关闭后清除译文，资料库不新增条目。'],
+    })),
     paths,
   )
 }

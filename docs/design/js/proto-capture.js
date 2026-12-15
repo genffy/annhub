@@ -1,5 +1,5 @@
 // 可交互原型 1：页面里的两种剪藏与截图。保存的条目写入共享的 STORE，资料库原型里能看到。
-// 规则是真的：剪藏一次点击，约 3 秒内可撤销、可编辑；选区菜单只有“剪藏”和“截图”，页面上不留任何标记。
+// 规则是真的：剪藏一次点击，约 3 秒内可撤销、可编辑；选区菜单里的翻译不入库，页面上不留任何标记。
 // 区块剪藏（capture §6.2）：指针停下约 400ms（每 100ms 移动不到 6px 算停着），描出指针下最内层的块，上沿标出类型与范围；
 // 范围只看指针停在哪里（指在标题上是它开头的一节，指在段落之间的空隙里是整篇文章），胶囊里只有「剪藏 · 截图 · 下载 · 更多」；点偏选区菜单或按键关掉胶囊之后，这一块暂停，移到别的块上才出现。
 const PC = { toast: null, edit: null, pos: null, log: { clip: 0, block: 0, screenshot: 0 }, mine: [], seq: 0, blk: null, pause: null }
@@ -232,7 +232,7 @@ function pcInit(root) {
     return { left: `${Math.max(8, Math.min(cx - w / 2, view.clientWidth - w - 8))}px`, top: `${Math.min((rect.bottom - vr.top) / scale() + view.scrollTop + 10, view.scrollTop + view.clientHeight - 250)}px` }
   }
 
-  // ── 选区菜单：只有剪藏与截图 ──────────────────────────────────────────────
+  // ── 选区菜单：剪藏、截图与翻译 ──────────────────────────────────────────────
   view.querySelector('.pg').addEventListener('mouseup', () => {
     if (PC.edit) return
     setTimeout(() => {
@@ -250,7 +250,7 @@ function pcInit(root) {
       el.style.left = `${Math.max(8, Math.min((r.left + r.width / 2 - vr.left) / scale() - el.offsetWidth / 2, view.clientWidth - el.offsetWidth - 8))}px`
       el.style.top = `${Math.max(view.scrollTop + 8, (r.top - vr.top) / scale() + view.scrollTop - el.offsetHeight - 10)}px`
       el.style.setProperty('--caret', '50%')
-      el.querySelectorAll('.hm-b').forEach((b, i) => (b.dataset.menu = ['clip', 'screenshot'][i]))
+      el.querySelectorAll('.hm-b').forEach((b, i) => (b.dataset.menu = ['clip', 'screenshot', 'translate'][i]))
     }, 0)
   })
   document.addEventListener('mousedown', e => {
@@ -282,6 +282,8 @@ function pcInit(root) {
     if (kind === 'clip') {
       saveClip(selMd, 'menu', rect)
       window.getSelection().removeAllRanges()
+    } else if (kind === 'translate') {
+      setText('languages', '本机翻译示例见上方“划词翻译”画板，译文不入库', 2600)
     } else {
       const e = pcNewEntry('screenshot', sel)
       PC.log.screenshot++

@@ -1,6 +1,6 @@
 /**
- * The selection menu — exactly two actions, clip and screenshot, in that
- * order, icon plus short text (docs/product/extension.md §2.1). It appears for
+ * The selection menu — clip, screenshot and translate, in that
+ * order, with accessible icon buttons (docs/product/extension.md §2.1). It appears for
  * mouse drags and keyboard selections alike (no minimum length; an
  * all-whitespace selection never shows it), keyboard users drive it with
  * Tab and Enter, and hovering or focusing an action for ~300ms floats a dark
@@ -9,6 +9,7 @@
  * system appearance: it floats over content, it is not a surface.
  */
 import { isBlankText } from '../../core/normalize'
+import { overlayIcon } from './icons'
 import { isUserInput } from './user-input'
 import { uiText } from './ui-text'
 
@@ -111,7 +112,10 @@ export interface SelectionMenuHooks {
   onClip(): void
   /** Absent in a child frame: the screenshot session belongs to the top frame's viewport, so the menu offers clipping only. */
   onScreenshot?(): void
+  onTranslate?(text: string, range: Range): void
 }
+
+type ActionName = 'menu.clip' | 'menu.screenshot' | 'menu.translate'
 
 export class SelectionMenu {
   private host: HTMLElement | null = null
@@ -135,9 +139,16 @@ export class SelectionMenu {
     host.setAttribute(ROOT_ATTR, 'selection-menu')
     host.setAttribute('role', 'menu')
 
-    const clip = this.action('menu.clip', 'ann-menu-clip')
-    const shot = this.hooks.onScreenshot ? this.action('menu.screenshot', 'ann-menu-shot') : null
-    const buttons = shot ? [clip.button, shot.button] : [clip.button]
+    const { onClip, onScreenshot, onTranslate } = this.hooks
+    const actions = [this.action('menu.clip', 'ann-menu-clip', onClip)]
+    if (onScreenshot) actions.push(this.action('menu.screenshot', 'ann-menu-shot', onScreenshot))
+    if (onTranslate) {
+      // Moving keyboard focus onto a button can collapse the selection. Keep the
+      // visible text, including paragraph breaks and the shadow-root fallback.
+      const text = (plainTextForSelection(range) ?? this.doc.getSelection()?.toString() ?? range.toString()).trim()
+      if (text) actions.push(this.action('menu.translate', 'ann-menu-translate', () => onTranslate(text, range)))
+    }
+    const buttons = actions.map(action => action.button)
     const row = this.doc.createElement('div')
     row.className = 'ann-menu-row'
     row.append(...buttons)
@@ -164,7 +175,6 @@ export class SelectionMenu {
         event.preventDefault()
         this.focusIndex = (this.focusIndex + 1) % buttons.length
         buttons[this.focusIndex]!.focus()
-        this.showHint(this.focusIndex === 0 ? 'menu.clip' : 'menu.screenshot')
         return
       }
       if (event.key === 'Enter') {
@@ -175,15 +185,14 @@ export class SelectionMenu {
         const index = buttons.indexOf(this.doc.activeElement as HTMLButtonElement)
         if (index < 0) return
         event.preventDefault()
-        if (index === 0) this.hooks.onClip()
-        else this.hooks.onScreenshot?.()
+        actions[index]!.run()
       }
     }
     this.doc.addEventListener('keydown', onKey, true)
     this.cleanupFns.push(() => this.doc.removeEventListener('keydown', onKey, true))
   }
 
-  private action(key: 'menu.clip' | 'menu.screenshot', className: string) {
+  private action(key: ActionName, className: string, run: () => void) {
     const name = uiText(key)
     const button = this.doc.createElement('button')
     button.className = `ann-menu-action ${className}`
@@ -192,16 +201,16 @@ export class SelectionMenu {
     button.setAttribute('aria-label', name)
     button.title = name
     button.type = 'button'
+    if (key === 'menu.translate') button.append(overlayIcon(this.doc, 'languages', 16))
     button.addEventListener('pointerenter', () => this.showHint(key))
     button.addEventListener('focus', () => this.showHint(key))
     button.addEventListener('pointerleave', () => this.clearHint())
     button.addEventListener('blur', () => this.clearHint())
     button.addEventListener('click', event => {
       if (!isUserInput(event)) return
-      if (key === 'menu.clip') this.hooks.onClip()
-      else this.hooks.onScreenshot?.()
+      run()
     })
-    return { button }
+    return { button, run }
   }
 
   /** The live selection the menu was opened for; reads it fresh at trigger time. */
@@ -209,7 +218,7 @@ export class SelectionMenu {
     return this.currentRange
   }
 
-  private showHint(nameKey: 'menu.clip' | 'menu.screenshot'): void {
+  private showHint(nameKey: ActionName): void {
     this.clearHint()
     this.hintTimer = window.setTimeout(() => {
       const tip = this.tipEl
@@ -218,7 +227,7 @@ export class SelectionMenu {
       name.textContent = uiText(nameKey)
       const desc = this.doc.createElement('span')
       desc.className = 'ann-menu-tip-desc'
-      desc.textContent = uiText(nameKey === 'menu.clip' ? 'menu.clip.hint' : 'menu.screenshot.hint')
+      desc.textContent = uiText(`${nameKey}.hint`)
       tip.replaceChildren(name, desc)
       this.placeTip(tip)
     }, HINT_DELAY_MS)

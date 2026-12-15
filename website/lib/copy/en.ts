@@ -211,7 +211,7 @@ export const en: LandingCopy = {
   trust: {
     eyebrow: 'Local-first',
     title: 'Your material shouldn’t be the price of using a tool',
-    body: 'The extension keeps everything in your browser: entries and images in IndexedDB, settings and local counters in `chrome.storage`. There is no account, no AnnHub server and no AI service.',
+    body: 'The extension keeps everything in your browser: entries and images in IndexedDB, settings and local counters in `chrome.storage`. AnnHub needs no account and sends no content to a cloud AI service.',
     items: [
       { title: 'Works offline', body: 'Capture, reading, search, organising and export do not need a network.' },
       { title: 'Nothing uploaded by default', body: 'Page text, URLs, titles and what you organise are never sent to AnnHub or any third party.' },

@@ -90,8 +90,8 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <section lang="en" id="en">
 <p class="lang"><a href="#zh">中文版 ↓</a></p>
 <h1>Privacy Policy</h1>
-<p class="updated">Last updated: November 13, 2026</p>
-<p>AnnHub is a browser extension. You clip a selection or a whole block from a web page, or take a screenshot, and AnnHub saves it with its source into one local library where you can read, highlight, tag and export it as Markdown. There is no AnnHub account, no AnnHub server and no AI service: <strong>we operate nothing that receives your data.</strong> Section 9 covers this website.</p>
+<p class="updated">Last updated: December 15, 2026</p>
+<p>AnnHub is a browser extension. You clip a selection or a whole block from a web page, or take a screenshot, and AnnHub saves it with its source into one local library where you can read, highlight, tag and export it as Markdown. AnnHub has no accounts or cloud AI service. <strong>we operate nothing that receives your data.</strong> Section 9 covers this website.</p>
 
 <h2>1. What AnnHub stores, and where</h2>
 <ul>
@@ -106,11 +106,12 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 </div>
 <p><strong>Tab recordings</strong> — when you start one from the toolbar popup or your own shortcut, the extension records the current tab's picture and sound, plus your microphone when you ticked “with microphone”. The recording exists only in memory until it stops, then it is downloaded straight to your disk as an MP4 file (a WebM file where your browser cannot record MP4). It never becomes a library entry, is never uploaded, and the microphone has no permission of its own: the browser asks you for it the first time it is used, and you can change that in the browser's site settings.</p>
 
-<h2>2. The only outbound requests</h2>
+<h2>2. The only outbound requests from the extension</h2>
+<p><strong>On-device translation.</strong> When you choose Translate, your browser detects the language and translates the selection on your device. The browser may download language packs. AnnHub does not send the text or translation to a server or keep a translation history. The translation appears in the page, where the site's scripts can read it. Choose Copy translation to put it on the clipboard.</p>
 <p>The extension makes two kinds of outbound requests, only after your click and only to addresses referenced by the page or saved clip: fetching cross-origin images for an element screenshot, and fetching images and direct-link video or audio for a Markdown download. These requests carry no credentials, accept only public <code>http(s)</code> addresses, refuse private-network addresses, and have count and size limits. Saving a clip keeps only the original image addresses; the library reading view does not load them from the network.</p>
 
 <h2>3. Chrome Web Store Limited Use</h2>
-<p>AnnHub's use of information received from Chrome extension APIs adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" target="_blank" rel="noopener">Chrome Web Store User Data Policy</a>, including its Limited Use requirements. The extension reads a page only when you select text, point at a block, take a screenshot or request a page download, and uses that information only to provide the saving features you asked for. We do not transfer it to others, do not use it for advertising, and do not allow people to read it.</p>
+<p>AnnHub's use of information received from Chrome extension APIs adheres to the <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" target="_blank" rel="noopener">Chrome Web Store User Data Policy</a>, including its Limited Use requirements. The extension reads a page only when you select text, point at a block, take a screenshot or request a page download, and uses that information only to perform the actions you request, including on-device translation. We do not transfer it to others, do not use it for advertising, and do not allow people to read it.</p>
 
 <h2>4. What we do not do</h2>
 <ul>
@@ -119,7 +120,7 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <li>We put no analytics, tracking or telemetry in the extension, and we do not serve ads.</li>
 <li>We do not sell or share your data.</li>
 <li>We do not load or run remote code.</li>
-<li>We do not offer AI features, cloud sync or accounts.</li>
+<li>We do not offer cloud translation, cloud sync or accounts.</li>
 </ul>
 
 <h2>5. Permissions explained</h2>
@@ -130,7 +131,7 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <tr><td><code>downloads</code></td><td>Save screenshots, tab recordings, the library export ZIP and Markdown downloads with media as local files.</td></tr>
 <tr><td><code>tabCapture</code></td><td>Record the current tab's picture and sound — but only after you started the recording yourself from the toolbar popup or your own shortcut.</td></tr>
 <tr><td><code>offscreen</code></td><td>Recording, article extraction and download media packing run in the extension's own hidden document, which provides the page environment and Blob URLs they need.</td></tr>
-<tr><td>Access to all sites (<code>&lt;all_urls&gt;</code>)</td><td>Let you clip text, take screenshots and download articles on the page you are reading, and fetch its referenced images and direct-link media for screenshots and Markdown downloads.</td></tr>
+<tr><td>Access to all sites (<code>&lt;all_urls&gt;</code>)</td><td>Let you clip or translate selected text, take screenshots and download articles on the page you are reading, and fetch its referenced images and direct-link media for screenshots and Markdown downloads.</td></tr>
 </table>
 
 <h2>6. Security</h2>
@@ -162,8 +163,8 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <section lang="zh-CN" id="zh">
 <p class="lang"><a href="#en">English ↑</a></p>
 <h1>隐私政策</h1>
-<p class="updated">最后更新：2026 年 11 月 13 日</p>
-<p>AnnHub 是一个浏览器扩展。你在网页里剪藏一段选区或一个整块，或者截图，AnnHub 把它连同来源存进同一个本地资料库，供你阅读、划高亮、打标签并导出为 Markdown。没有 AnnHub 账号、没有 AnnHub 服务器、没有 AI 服务：<strong>我们不运营任何接收你数据的东西。</strong>第 9 节说明本网站。</p>
+<p class="updated">最后更新：2026 年 12 月 15 日</p>
+<p>AnnHub 是一个浏览器扩展。你在网页里剪藏一段选区或一个整块，或者截图，AnnHub 把它连同来源存进同一个本地资料库，供你阅读、划高亮、打标签并导出为 Markdown。AnnHub 无需账号，不提供云端 AI 服务。<strong>我们不运营任何接收你数据的东西。</strong>第 9 节说明本网站。</p>
 
 <h2>1. AnnHub 存了什么，存在哪里</h2>
 <ul>
@@ -178,11 +179,12 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 </div>
 <p><strong>标签页录制</strong>——只有当你从工具栏弹窗或自己绑定的快捷键开始录制时，扩展才会录制当前标签页的画面与声音；勾选了“带麦克风”时加上麦克风。录制在停止之前只存在于内存里，停止后直接下载到你磁盘上的 MP4 文件（浏览器录不了 MP4 时是 WebM 文件）。它不会成为资料库条目，也永不上传；麦克风没有对应的清单权限，浏览器在第一次使用时询问，之后可以在浏览器的网站设置里更改。</p>
 
-<h2>2. 唯一会产生的出站请求</h2>
+<h2>2. 扩展发出的网络请求</h2>
+<p><strong>本机翻译。</strong>你选择“翻译”后，浏览器在本机检测语言并翻译选文，可能需要联网下载语言包。AnnHub 不把原文或译文发往服务器，也不保存翻译历史。译文显示在网页中，页面脚本可以读取。点击“复制译文”才会把译文写入剪贴板。</p>
 <p>扩展后台会发出两类出站请求，都只在你的点击之后、只指向页面自己引用的地址：元素截图里含跨域图片时，从图片所在的站点代取那一张图——与浏览器显示它时发出的请求相同——以便元素截图能包含它；把页面或资料库条目下载为 Markdown 文件夹时，取回页面或剪藏里声明的媒体（图片与直链的视频、音频）。取回不带凭据，只接受公网 <code>http(s)</code> 地址，拒绝私有网络地址，并有数量与大小上限。剪藏入库时图片只保留原地址，资料库阅读视图不联网加载。</p>
 
 <h2>3. Chrome 应用商店“有限使用”</h2>
-<p>AnnHub 对 Chrome 扩展 API 所得信息的使用，符合 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" target="_blank" rel="noopener">Chrome 应用商店用户数据政策</a>，包括其“有限使用”要求。扩展只在你选中文字、指向区块、截图或请求下载正文时读取页面，且只用这些信息提供你要求的保存功能。我们不向他人转移这些信息，不用于广告，也不允许任何人阅读。</p>
+<p>AnnHub 对 Chrome 扩展 API 所得信息的使用，符合 <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use" target="_blank" rel="noopener">Chrome 应用商店用户数据政策</a>，包括其“有限使用”要求。扩展只在你选中文字、指向区块、截图或请求下载正文时读取页面，且只用这些信息完成你要求的操作，包括本机翻译。我们不向他人转移这些信息，不用于广告，也不允许任何人阅读。</p>
 
 <h2>4. 我们不做什么</h2>
 <ul>
@@ -191,7 +193,7 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <li>扩展里没有分析、追踪或遥测，也不投放广告。</li>
 <li>不出售、不共享你的数据。</li>
 <li>不加载、不运行远程代码。</li>
-<li>不提供 AI 功能、云同步或账号。</li>
+<li>不提供云端翻译、云同步或账号。</li>
 </ul>
 
 <h2>5. 权限说明</h2>
@@ -202,7 +204,7 @@ code { background: var(--code); padding: 0.05rem 0.35rem; border-radius: 5px; fo
 <tr><td><code>downloads</code></td><td>把截图、标签页录制、整库导出 ZIP 以及带媒体的 Markdown 下载保存为文件。</td></tr>
 <tr><td><code>tabCapture</code></td><td>录制当前标签页的画面与声音——只在你亲自从工具栏弹窗或快捷键开始录制之后。</td></tr>
 <tr><td><code>offscreen</code></td><td>录制、正文提取与下载媒体打包在扩展自己的隐藏文档里进行，使用所需的页面环境与 Blob 地址。</td></tr>
-<tr><td>访问所有网站（<code>&lt;all_urls&gt;</code>）</td><td>让你在正在阅读的任意网页上剪藏文字、截图与下载正文，并取回页面引用的图片和直链媒体，用于截图与 Markdown 下载。</td></tr>
+<tr><td>访问所有网站（<code>&lt;all_urls&gt;</code>）</td><td>让你在正在阅读的任意网页上剪藏或翻译选文、截图与下载正文，并取回页面引用的图片和直链媒体，用于截图与 Markdown 下载。</td></tr>
 </table>
 
 <h2>6. 安全</h2>
