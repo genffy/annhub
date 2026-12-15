@@ -183,7 +183,7 @@ pnpm exec playwright install chromium     # 首次跑 E2E 之前装一次
 pnpm run test:e2e                         # 针对构建产物的 Playwright 测试；构建过期时自动重建
 ```
 
-`pnpm run format` 一次修复格式。CI（`.github/workflows/`）跑同样的命令，外加 CodeQL、依赖审查和工作流检查；合并门禁是 `ci-pass` 加上 `.github/rulesets/main.json` 里列出的检查。每个检查做什么见 [scripts/README.md](scripts/README.md)，在真实 Chrome 里手工实测见 [e2e/README.md](e2e/README.md)。
+`pnpm run format` 一次修复格式。PR、合并队列和手动 CI 执行静态检查与官网内容、发布流程的针对性测试。仅推送到 `main` 时跑全量测试，含覆盖率、浏览器测试与官网本地预览。合并仍需通过 `.github/rulesets/main.json` 指定的 `ci-pass`、CodeQL、依赖审查和工作流检查。检查项见 [scripts/README.md](scripts/README.md)，Chrome 实测见 [e2e/README.md](e2e/README.md)。
 
 ### 官网
 
@@ -192,7 +192,7 @@ pnpm run test:e2e                         # 针对构建产物的 Playwright 测
 <details>
 <summary>维护者：发布与仓库设置</summary>
 
-- **发布：** 给提交打标签 `v<package.json 的 version>`。`release.yml` 先跑完整门禁，再构建、核对清单版本与标签一致、生成构建来源证明并创建 GitHub Release。这个标签已有 Release（包括草稿）时，它只替换附件，不改发布状态，草稿要手工发布。上传到商店是手工步骤，素材与披露要求见 [permissions.md](docs/product/permissions.md)。
+- **发布**时给 `main` 当前提交打标签 `v<package.json 的 version>`。`release.yml` 等待该提交的主分支 CI 成功，构建商店 ZIP，检查根目录清单及版本，生成构建来源证明并在 GitHub 发布。Actions 和 Release 附件均提供原始 ZIP。已有 Release 保留发布状态。启用[官网部署](cloudflare/README.md)后，仅与当前 main 提交一致的公开正式版会触发部署。手工上传 Chrome 应用商店，素材与披露要求见 [permissions.md](docs/product/permissions.md)。
 - **一次性的仓库设置**，工作流文件替代不了：导入 `.github/rulesets/main.json`（Settings → Rules → Rulesets → Import；导入前先让必需检查在一个 PR 上各跑一次，否则 GitHub 找不到检查名）；Actions 里把默认令牌设为只读、要求 action 固定到完整 commit SHA、fork PR 的工作流需要批准；Code security 里开启 secret scanning 与 push protection、Dependabot alerts 与 security updates、private vulnerability reporting。
 
 </details>

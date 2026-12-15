@@ -1,8 +1,7 @@
 name: Classify docs-only pull requests
 description: >-
   Sets the output `docs-only` to true when every changed file of a pull request is markdown or
-  docs, so the merge gate can skip the checks that cannot be affected. Emits nothing on other
-  events: pushes to main and the merge queue always run the full gate.
+  docs, so static checks can omit lint and type checking for those changes. Other events use all static checks.
 outputs:
   docs-only:
     description: 'true when the pull request only touched markdown/docs; empty or false otherwise'
@@ -21,7 +20,7 @@ runs:
       run: |
         set -euo pipefail
         if [ "$EVENT_NAME" != 'pull_request' ]; then
-          echo "Not a pull request: the merge gate runs in full."
+          echo "Not a pull request: all static checks run."
           exit 0
         fi
         files="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files?per_page=100" --paginate --jq '.[].filename')"
@@ -31,6 +30,6 @@ runs:
           echo "All ${total} changed files are docs or markdown; the checks that read code are skipped."
           echo "docs-only=true" >> "$GITHUB_OUTPUT"
         else
-          echo "Code changed (${docs}/${total} docs or markdown); the merge gate runs in full."
+          echo "Code changed (${docs}/${total} docs or markdown); all static checks run."
           echo "docs-only=false" >> "$GITHUB_OUTPUT"
         fi

@@ -1,0 +1,162 @@
+name: Deploy released website
+
+# The environment accepts main only. Validate the dispatch against the published
+# Release and the full main CI before building anything or exposing credentials.
+on:
+  repository_dispatch:
+    types: [annhub-release]
+
+permissions: {}
+
+jobs:
+  published:
+    if: github.event_name == 'repository_dispatch' && github.ref == 'refs/heads/main' && github.event.client_payload.sha == github.sha && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Confirm the published tag and main CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.event.client_payload.tag }}
+        run: |
+          set -euo pipefail
+          node scripts/require-main-ci.mjs
+          gh release view "$TAG_NAME" --json isDraft,isPrerelease --jq '(.isDraft or .isPrerelease) == false' | grep -qx true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG_NAME" --jq .sha)" = "$GITHUB_SHA"
+
+  website:
+    needs: published
+    name: Build released website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      artifact-metadata: write
+      contents: read
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build production files
+        run: pnpm run build --production
+
+      - name: Verify the actual static routes
+        env:
+          WEBSITE_SMOKE_ORIGIN: http://localhost:3001
+          WRANGLER_SEND_METRICS: 'false'
+        run: bash ../scripts/preview-website.sh
+
+      - name: Keep the production website for deployment
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website-static-${{ github.sha }}
+          path: website/out/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy-website:
+    name: Deploy website
+    needs: [published, website]
+    if: github.event_name == 'repository_dispatch' && github.ref == 'refs/heads/main' && github.event.client_payload.sha == github.sha && vars.CLOUDFLARE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: website-production
+    permissions:
+      contents: read
+    concurrency:
+      group: website-production
+      cancel-in-progress: false
+    steps:
+      - name: Check out the verified commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: website/pnpm-lock.yaml
+
+      - name: Skip a commit superseded on main
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current_sha" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "A newer commit is on main; keeping its place in the deployment queue."
+          fi
+
+      - name: Download the artifact from this run
+        if: steps.current.outputs.deploy == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website-static-${{ github.sha }}
+          path: website/out/
+
+      - name: Verify the artifact and deployment settings
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_ZONE_ID"
+          node scripts/check-website-export.mjs
+          node -e 'const v=require("./website/package.json").devDependencies.wrangler; if(!/^\d+\.\d+\.\d+$/.test(v)) throw new Error("Pin the Wrangler version"); require("node:fs").appendFileSync(process.env.GITHUB_ENV, "WRANGLER_VERSION="+v+"\n")'
+
+      - name: Apply the website edge rules
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: node scripts/cloudflare-rules.mjs --apply
+
+      - name: Deploy the verified static files
+        if: steps.current.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx "wrangler@$WRANGLER_VERSION" deploy --config website/wrangler.json
+
+      - name: Verify the production routes and revision
+        if: steps.current.outputs.deploy == 'true'
+        run: node scripts/smoke-website.mjs

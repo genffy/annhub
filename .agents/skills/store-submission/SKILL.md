@@ -10,9 +10,9 @@ Manual skill: run it only when asked to release or submit. Everything per-releas
 
 ## 1. The release chain
 
-1. Bump `version` in `package.json` (one PR; the version is the single source — see `scripts/README.md` 联动表). The PR's CI is the full gate.
-2. After merge, tag the release commit `v<version>` and push the tag.
-3. `release.yml` runs on the tag: the full CI gate, then the build; the published zip carries a build-provenance attestation.
+1. Bump `version` in `package.json` (one PR; the version is the single source — see `scripts/README.md` 联动表). Pull requests run static and focused checks.
+2. After merge, wait for full CI on main, then tag that commit `v<version>` and push the tag.
+3. `release.yml` reuses the main CI result for the tagged commit. It builds and attests a single store ZIP. The published stable release requests website deployment for the current main commit.
 4. Fetch and verify the artifact:
 
    ```bash

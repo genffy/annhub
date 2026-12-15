@@ -183,7 +183,7 @@ pnpm exec playwright install chromium     # once, before the first E2E run
 pnpm run test:e2e                         # Playwright against the built extension; rebuilds it when it is stale
 ```
 
-`pnpm run format` fixes formatting in one go. CI (`.github/workflows/`) runs the same commands plus CodeQL, dependency review and workflow lint; the merge gate is `ci-pass` plus the checks listed in `.github/rulesets/main.json`. What each check does is in [scripts/README.md](scripts/README.md), and manual testing in a real Chrome is in [e2e/README.md](e2e/README.md).
+`pnpm run format` fixes formatting in one go. Pull requests, merge groups and manual CI run static checks and focused tests for website content and release workflows. Only pushes to `main` run the full suite, including coverage, browser tests and a local website preview. The merge gate retains `ci-pass`, CodeQL, dependency review and workflow lint as configured in `.github/rulesets/main.json`. See [scripts/README.md](scripts/README.md) for checks and [e2e/README.md](e2e/README.md) for testing in Chrome.
 
 ### Website
 
@@ -192,7 +192,7 @@ The landing page lives in `website/` (Next.js, exported as static files and serv
 <details>
 <summary>For maintainers: releasing and repository settings</summary>
 
-- **Release:** tag a commit `v<version in package.json>`. `release.yml` first runs the full gate, then builds, checks that the manifest version matches the tag, generates a build-provenance attestation and creates the GitHub Release. If the tag already has a Release (a draft included), it only replaces the attachments and leaves the publish state alone, so a draft has to be published by hand. Uploading to the Chrome Web Store is a manual step; the assets and disclosure requirements are in [permissions.md](docs/product/permissions.md).
+- **Release** by tagging the current `main` commit `v<version in package.json>`. `release.yml` waits for that commit’s successful main CI, builds the store ZIP, verifies its root manifest and version, attests it and publishes it on GitHub. Actions and Release assets both provide the original ZIP. Existing releases retain their publication state. Only a published stable release matching the current main commit triggers the [website deployment](cloudflare/README.md) when enabled. Chrome Web Store submission is manual. See [permissions.md](docs/product/permissions.md) for assets and disclosures.
 - **One-time repository settings** that workflow files cannot replace: import `.github/rulesets/main.json` (Settings → Rules → Rulesets → Import; let every required check run once on a pull request first, or GitHub cannot find the check names); under Actions, set the default token to read-only, require actions to be pinned to a full commit SHA and require approval for fork pull-request workflows; under Code security, turn on secret scanning with push protection, Dependabot alerts and security updates, and private vulnerability reporting.
 
 </details>
