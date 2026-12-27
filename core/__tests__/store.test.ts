@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IDBPDatabase } from 'idb'
 import { openDB } from 'idb'
 import { EntryStore, QuotaError } from '../store'
+import { presetProperties } from '../properties'
+import { frontmatterFor } from '../export'
 import { queryEntries, SEARCH_INDEX_VERSION } from '../query'
 import { EntryValidationError, type Highlight } from '../types'
 import { pngBlob } from './helpers'
@@ -20,9 +22,47 @@ beforeEach(async () => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('registry bootstrap (storage.md §3)', () => {
-  it('seeds the five built-in definitions exactly once', async () => {
+  it('preserves older custom video keys, their types and defaults until the user removes them', async () => {
+    // Simulate a database opened before these names were built-ins.
+    store.close()
+    const db = await openDB(dbName)
+    const channel = { name: 'channel', type: 'number', builtin: false, presets: ['screenshot'], defaultValue: 7 } as const
+    await db.put('properties', channel, 'channel')
+    await db.put('properties', { name: 'TimeStamp', type: 'date', builtin: false, presets: [] }, 'timestamp')
+    await db.delete('properties', 'video')
+    db.close()
+    await store.initialize()
+    const registry = await store.listPropertyDefinitions()
+    const properties = presetProperties('screenshot', registry, { title: 'Frame', channel: 'New name', video: 'abc', timestamp: 9 })
+    expect(properties).toEqual({ title: 'Frame', channel: 7, video: 'abc' })
+    await store.upsertPropertyDefinition({ ...channel, presets: ['screenshot'], defaultValue: 8 })
+    await expect(store.upsertPropertyDefinition({ ...channel, type: 'text', presets: [], defaultValue: 'X' })).rejects.toMatchObject({ code: 'PROPERTY_TYPE_MISMATCH' })
+    const shot = await store.saveEntry({
+      type: 'screenshot',
+      content: '',
+      sourceUrl: 'https://example.com/',
+      properties: { ...properties, timestamp: '2026-01-02' },
+      newDefinitions: [{ name: 'timestamp', type: 'date', builtin: false, presets: [] }],
+      asset: { bytes: pngBlob(16), width: 1, height: 1 },
+    })
+    const yaml = frontmatterFor(shot, registry)
+    expect(yaml).toContain('TimeStamp: 2026-01-02')
+    expect(yaml).toContain('channel: 7')
+    await expect(store.deletePropertyDefinition('channel')).rejects.toMatchObject({ code: 'PROPERTY_IN_USE' })
+    await store.deleteEntry(shot.id)
+    await store.deletePropertyDefinition('channel')
+    expect(await store.deleteUnusedPropertyDefinitions()).toEqual(['TimeStamp'])
+    expect(await store.listPropertyDefinitions()).toEqual(
+      expect.arrayContaining([
+        { name: 'channel', type: 'text', builtin: true, presets: ['screenshot'] },
+        { name: 'timestamp', type: 'number', builtin: true, presets: ['screenshot'] },
+      ]),
+    )
+  })
+
+  it('seeds the eight built-in definitions exactly once', async () => {
     const defs = await store.listPropertyDefinitions()
-    expect(defs.map(def => def.name).sort()).toEqual(['author', 'description', 'published', 'tags', 'title'])
+    expect(defs.map(def => def.name).sort()).toEqual(['author', 'channel', 'description', 'published', 'tags', 'timestamp', 'title', 'video'])
   })
 })
 

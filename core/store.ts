@@ -12,7 +12,7 @@
  * transactions cannot survive foreign awaits. There is no user data to
  * migrate (roadmap §1): the store creates the current contract's stores only.
  */
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from 'idb'
 import { newAssetId, newEntryId, sha256Hex, MAX_IMAGE_BYTES } from './assets'
 import {
   BUILTIN_PROPERTY_DEFINITIONS,
@@ -311,7 +311,8 @@ export class EntryStore {
     const tx = db.transaction('properties', 'readwrite')
     try {
       const key = propertyStorageKey(def.name)
-      const builtin = builtinDefinition(def.name)
+      const existing = await tx.store.get(key)
+      const builtin = builtinDefinition(def.name, existing)
       if (builtin) {
         // built-ins: name and type are fixed; presets and defaultValue may change —
         // except title/tags, whose presets are fixed for both types (entry.md §5.4)
@@ -325,8 +326,7 @@ export class EntryStore {
         else delete next.defaultValue
         await tx.store.put(next, key)
       } else {
-        validatePropertyDefinition({ ...def, builtin: false })
-        const existing = await tx.store.get(key)
+        validatePropertyDefinition({ ...def, builtin: false }, existing)
         if (existing && existing.type !== def.type) {
           throw new EntryValidationError('PROPERTY_TYPE_MISMATCH', `property ${existing.name} is already ${existing.type}`)
         }
@@ -351,16 +351,24 @@ export class EntryStore {
     return counts
   }
 
+  /** Removing a custom key can reveal a built-in added after the user created it. Restore it in the same transaction. */
+  private static async removeCustomDefinition(tx: IDBPTransaction<AnnHubDB, ('entries' | 'properties')[], 'readwrite'>, name: string): Promise<void> {
+    const key = propertyStorageKey(name)
+    const builtin = builtinDefinition(name)
+    if (builtin) await tx.objectStore('properties').put(builtin, key)
+    else await tx.objectStore('properties').delete(key)
+  }
+
   async deletePropertyDefinition(name: string): Promise<void> {
     const db = this.requireDb()
     const tx = db.transaction(['entries', 'properties'], 'readwrite')
     try {
       const key = propertyStorageKey(name)
       const def = await tx.objectStore('properties').get(key)
-      if (def?.builtin || builtinDefinition(name)) throw new EntryValidationError('PROPERTY_IN_USE', 'built-in properties cannot be deleted')
+      if (def?.builtin || builtinDefinition(name, def)) throw new EntryValidationError('PROPERTY_IN_USE', 'built-in properties cannot be deleted')
       const usage = countPropertyUsage(await tx.objectStore('entries').getAll(), name)
       if (usage > 0) throw new EntryValidationError('PROPERTY_IN_USE', `property ${name} is used by ${usage} entries`)
-      await tx.objectStore('properties').delete(key)
+      await EntryStore.removeCustomDefinition(tx, name)
       await tx.done
     } catch (error) {
       await EntryStore.rollback(tx)
@@ -383,7 +391,7 @@ export class EntryStore {
         }
       }
       const doomed = defs.filter(def => !def.builtin && (usage.get(propertyStorageKey(def.name)) ?? 0) === 0)
-      for (const def of doomed) await tx.objectStore('properties').delete(propertyStorageKey(def.name))
+      for (const def of doomed) await EntryStore.removeCustomDefinition(tx, def.name)
       await tx.done
       return doomed.map(def => def.name)
     } catch (error) {

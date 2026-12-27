@@ -36,6 +36,15 @@ describe('the export file name (storage.md §6)', () => {
 })
 
 describe('frontmatterFor (storage.md §6, entry.md §5.5)', () => {
+  it('exports the captured second as a number and the deep link and labels as strings', () => {
+    const sourceUrl = 'https://www.youtube.com/watch?v=Frame_01-ab&list=queue&t=75s'
+    const properties = { title: 'Lesson: Area', video: 'Frame_01-ab', timestamp: 75, channel: "A's workshop" }
+    const shot = makeScreenshot({ sourceUrl, properties })
+    const yaml = frontmatterFor(shot, TEST_REGISTRY)
+    expect(parse(yaml.slice(4, -4))).toMatchObject({ source: sourceUrl, ...properties })
+    expect(frontmatterFor(makeScreenshot(), TEST_REGISTRY)).not.toMatch(/^(video|channel|timestamp):/m)
+  })
+
   it('round-trips unusual keys and string-shaped list values through a YAML parser (RV-CORE-06)', () => {
     const names = ['Project: Alpha', 'a: b', '- x', '*x', '& x', '@x', '`x', '%x', '> x', '#todo', '[x]', '{y}', '! bang', '1e3', "a'b"]
     // names a YAML parser would read as a boolean or null if they stayed bare

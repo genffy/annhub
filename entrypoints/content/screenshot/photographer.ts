@@ -30,7 +30,7 @@ export class Photographer {
    * URL, `null` for the ended session, or rejects with the wording the notice shows. The
    * sweeper and the hidden UI are always restored.
    */
-  async shoot(): Promise<string | null> {
+  async shoot(beforeCapture: () => void): Promise<string | null> {
     const { doc } = this.port
     this.port.hide()
     dispatchCaptureVisibility(doc, 'annhub:capture-hide')
@@ -50,7 +50,7 @@ export class Photographer {
       return null
     }
     try {
-      const response = await requestCapture(this.port.cancelled)
+      const response = await requestCapture(this.port.cancelled, beforeCapture)
       if (!response.success || !response.data?.dataUrl) {
         throw new Error(screenshotFailureText(response.error, 'shot.error.capture'))
       }

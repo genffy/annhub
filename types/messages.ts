@@ -69,6 +69,9 @@ export interface SaveScreenshotMessage extends BaseMessage {
     author?: string[]
     published?: string
     description?: string
+    video?: string
+    timestamp?: number
+    channel?: string
   } & CaptureAttribution
 }
 

@@ -29,6 +29,7 @@ import { CaptureFlow } from './capture-flow'
 import { StitchRun, stitchNotice } from './stitch-run'
 import { SessionKeys } from './session-keys'
 import { PageLinks } from './page-links'
+import type { ScreenshotSource } from '../page-meta'
 import { PickingChrome } from './picking-chrome'
 import { SessionPreferences } from './session-preferences'
 import { PendingFrame } from './pending-frame'
@@ -66,7 +67,7 @@ export class ScreenshotSession {
   private sourceCanvas: HTMLCanvasElement | null = null
   private elementRect: ViewportRect | null = null
   /** Permalink of what the frame covered, resolved when the shot was taken. A live timeline can recycle the post while the user annotates. */
-  private capturedSourceUrl: string | null = null
+  private capturedSource: ScreenshotSource | null = null
   /** What undo goes back to, one entry per editing step: the annotations, and the sequence badges counted in, before it (screenshot.md §1.1). */
   /** The sequence the next badge counts in; 重置计数 starts the next one. */
   /** The badge the step tool last pressed: the ring and its × mark it, and Delete or Backspace removes it. */
@@ -287,7 +288,7 @@ export class ScreenshotSession {
       beautifyEnabled: () => this.prefs.beautify.enabled,
       watermarkOn: () => this.prefs.watermarkOn,
       frameKind: () => (this.stitched ? 'stitched' : this.lastFrame.reused ? 'reused' : this.elementRect ? 'element' : 'drag'),
-      sourceUrl: () => this.capturedSourceUrl ?? this.links.url(),
+      source: () => this.capturedSource ?? { sourceUrl: this.links.url() },
       rememberFrame: () => this.lastFrame.remember(this.doc, this.selection),
       say: (message, isError) => this.showNotice(message, isError === true),
       saved: () => {
@@ -339,7 +340,7 @@ export class ScreenshotSession {
     this.flow = new CaptureFlow({
       doc,
       exited: () => this.exited,
-      shoot: () => this.photographer.shoot(),
+      shoot: beforeCapture => this.photographer.shoot(beforeCapture),
       settingsLoaded: () => this.settingsLoadedPromise,
       selection: () => this.selection,
       setSelection: rect => (this.selection = rect),
@@ -353,10 +354,10 @@ export class ScreenshotSession {
         return ink ?? []
       },
       say: message => this.showNotice(message),
-      handOver: (capture, dpr, ink, masks, elementRect, sourceUrl) => {
+      handOver: (capture, dpr, ink, masks, elementRect, source) => {
         this.sourceCanvas = capture
         this.elementRect = elementRect
-        this.capturedSourceUrl = sourceUrl
+        this.capturedSource = source
         this.stage.attach(capture, dpr, ink, masks)
         this.state = 'preview'
         this.stage.open()
@@ -510,7 +511,7 @@ export class ScreenshotSession {
         this.flow.dpr = result.dpr
         this.stitched = true
         this.lastFrame.reset()
-        this.capturedSourceUrl = this.links.url()
+        this.capturedSource = { sourceUrl: this.links.url() }
         this.sourceCanvas = result.canvas
         this.stage.attach(result.canvas, result.dpr, this.flow.consumeInkStitched(startLeft, startTop, result.widthCss, result.heightCss), [])
         this.state = 'preview'

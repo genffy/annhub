@@ -38,6 +38,7 @@
 | 下载的同名处理：按来源认身份，不同来源同名落成 ` (2)`，替换在新文件写完之后才清旧文件（D-94） | RV-DL-01（[#179](https://github.com/genffy/annhub/pull/179)） |
 | 设置里的仅启用网站：区块剪藏入口只对指定的网站出现                                            | [#197](https://github.com/genffy/annhub/issues/197)           |
 | 选区菜单里的本机翻译，见 [extension.md §2.1](extension.md)                                    | 用户反馈（[US-CAP-22](user-stories.md)）                      |
+| YouTube 截图保存视频标题、频道与带秒数的来源链接，见 [US-CAP-23](user-stories.md)             | [#79](https://github.com/genffy/annhub/issues/79)             |
 
 ### 3.1 实现与验收中
 

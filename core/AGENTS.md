@@ -31,12 +31,12 @@
 - 与既有定义（不区分大小写）类型不同 → `PROPERTY_TYPE_MISMATCH`，类型相同则保留最先创建的写法。
 - 条目 `properties` 的键保存时规范成注册表里的写法（`propertyStorageKey`）。
 - `builtin` 只由 `BUILTIN_PROPERTY_DEFINITIONS` 决定，调用方传入的忽略。
-- `author`、`published`、`description` 的 `presets`、`defaultValue` 可改，`title`、`tags` 固定。
+- 除固定的 `title`、`tags` 外，内置属性的 `presets`、`defaultValue` 可改。遇到库里已有的同名自定义属性，保留其定义和取值，不注入页面值。
 - `title` 必填、不可清空。
 - `text` 是单行。
 - `datetime` 要求真实存在的日期与时间（entry.md §5.2）。
 - 高亮是 store 的四个操作 `addHighlight`、`updateHighlight`、`removeHighlight`、`restoreHighlight`，各在一个事务里读-改-写并返回最新条目；有高亮的剪藏 `content` 只读（`ENTRY_CONTENT_LOCKED`）；重叠合并只在 `store.ts` 的 `mergeHighlightInto` 一份，范围是 `content` 的 UTF-16 偏移。
-- `properties` 只存值；名称与类型的唯一真源是注册表（内置五项在 `BUILTIN_PROPERTY_DEFINITIONS`，顺序决定导出键序）。
+- `properties` 只存值；名称与类型的唯一真源是注册表（内置项在 `BUILTIN_PROPERTY_DEFINITIONS`，顺序决定导出键序）。
 - 派生检索文档：`search`（摘要，即去掉 `content`、`context`、`note` 的条目副本）与 `searchText`（归一化的加权字段）只服务检索，永远与条目在同一事务里写入（`saveEntry`、`updateEntry`、四个高亮操作、`deleteEntry`）。
 - `ensureIndex` 只在条目数与它们对不上、或 `version` 与 `SEARCH_INDEX_VERSION` 不同时才整体重建，不在每次 worker 冷启动时遍历条目。
 - 改了文档的形状就提高 `SEARCH_INDEX_VERSION`。

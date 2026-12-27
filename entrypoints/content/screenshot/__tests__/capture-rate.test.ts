@@ -14,6 +14,7 @@ vi.mock('../../user-input', () => ({ isUserInput: () => true }))
 vi.mock('../anonymize', () => ({ applyViewportAnonymization: () => () => undefined }))
 
 import { enterScreenshotMode, exitScreenshotMode } from '../index'
+import { requestCapture } from '../capture-rate'
 
 const frame = { x: 20, y: 20, width: 300, height: 150 }
 
@@ -58,6 +59,24 @@ describe("the browser's limit of two captures a second (screenshot.md §2)", () 
     expect(asked[2]! - asked[1]!).toBeGreaterThanOrEqual(390)
     // the third answer is a real failure: that one is told, in the usual words
     await vi.waitFor(() => expect(errorText()).toContain('无法截取此页面'))
+  })
+
+  it('resamples the video before each request, including the one that actually gets pixels', async () => {
+    const calls: string[] = []
+    sendMessage
+      .mockImplementationOnce(async () => {
+        calls.push('limited')
+        return { success: false, error: 'CAPTURE_RATE_LIMITED' }
+      })
+      .mockImplementationOnce(async () => {
+        calls.push('captured')
+        return { success: true }
+      })
+    await requestCapture(
+      () => false,
+      () => calls.push('sample'),
+    )
+    expect(calls).toEqual(['sample', 'limited', 'sample', 'captured'])
   })
 
   it('stops after the second has passed, and says the capture failed', async () => {

@@ -4,7 +4,7 @@
  * blocking the save.
  */
 import { CONTEXT_MAX_CHARS } from '../../core/validate'
-import { normalizedContains } from '../../core/normalize'
+import { normalizeHost, normalizedContains } from '../../core/normalize'
 import { structuredArticleMeta } from './structured-meta'
 
 // ── Context (capture.md §4) ─────────────────────────────────────────────
@@ -168,6 +168,76 @@ function isValidDate(date: string): boolean {
   const [y, m, d] = date.split('-').map(Number)
   const probe = new Date(Date.UTC(y!, m! - 1, d))
   return probe.getUTCFullYear() === y && probe.getUTCMonth() === m! - 1 && probe.getUTCDate() === d
+}
+
+// ── Video screenshot sources (capture.md §5) ───────────────────────────
+
+export interface ScreenshotSource {
+  sourceUrl: string
+  /** A watch page can advance to another video while the editor is open. */
+  meta?: PageMeta & { video?: string; timestamp?: number; channel?: string }
+}
+
+function youtubeVideoId(url: URL): string | undefined {
+  if (url.protocol !== 'https:') return undefined
+  if (url.host === 'youtu.be') return /^\/([\w-]{1,64})\/?$/.exec(url.pathname)?.[1]
+  if (!['www.youtube.com', 'youtube.com', 'm.youtube.com'].includes(url.host)) return undefined
+  if (url.pathname === '/watch') {
+    const id = url.searchParams.get('v')
+    return id && /^[\w-]{1,64}$/.test(id) ? id : undefined
+  }
+  return /^\/(?:shorts|embed)\/([\w-]{1,64})\/?$/.exec(url.pathname)?.[1]
+}
+
+/** Keep the playlist, hash and original encoding of other parameters. Token stripping stays in cleanSourceUrl. */
+function atSecond(url: URL, second: number): string {
+  const kept = url.search
+    .slice(1)
+    .split('&')
+    .filter(part => part && !new URLSearchParams(part).has('t'))
+  url.search = [...kept, `t=${second}s`].join('&')
+  return url.href
+}
+
+/** Read the main player when pixels are requested, before any editing, playback or in-page navigation. */
+export function screenshotSource(doc: Document, permalink: string): ScreenshotSource {
+  const sourceUrl = doc.defaultView?.location.href ?? permalink
+  let url: URL
+  try {
+    url = new URL(sourceUrl)
+  } catch {
+    return { sourceUrl: permalink }
+  }
+  const video = youtubeVideoId(url)
+  if (!video) return { sourceUrl: permalink }
+
+  const meta = extractPageMeta(doc, normalizeHost(sourceUrl))
+  const watch = doc.querySelector(url.pathname.startsWith('/shorts/') ? 'ytd-reel-video-renderer[is-active]' : 'ytd-watch-flexy:not([hidden])')
+  const current = watch?.getAttribute('video-id')
+  // The previous player's DOM can still be present while the next video loads.
+  if (current && current !== video) return { sourceUrl, meta: { title: meta.title } }
+  const root = watch ?? doc
+  const player = root.querySelector('#movie_player, #shorts-player') ?? root.querySelector('#player')
+  const media = (player ?? root).querySelector<HTMLVideoElement>('video.html5-main-video') ?? player?.querySelector('video')
+  const heading = root.querySelector('ytd-watch-metadata h1, #title h1, #info-contents h1, ytm-slim-video-metadata-section-renderer h1')
+  const title = clipText(heading?.textContent?.trim() || metaContent(doc, ['meta[property="og:title"]']) || doc.title.replace(/ - YouTube$/, ''), TITLE_MAX_CHARS) || meta.title
+  if (!media) return { sourceUrl, meta: { ...meta, title } }
+  const owner = root.querySelector('#owner #channel-name, ytd-video-owner-renderer #channel-name, ytm-slim-owner-renderer .slim-owner-channel-name')
+  const channel = clipText(owner?.textContent?.trim() || metaContent(doc, ['meta[name="author"]']), TEXT_MAX_CHARS)
+  const labels = { ...meta, title, video, ...(channel ? { channel } : {}) }
+  const timestamp = Math.floor(media.currentTime)
+  if (
+    media.closest('.ad-showing, .ad-interrupting') ||
+    media.seeking ||
+    media.readyState < media.HAVE_CURRENT_DATA ||
+    !Number.isFinite(media.duration) ||
+    !Number.isSafeInteger(timestamp) ||
+    timestamp < 0
+  ) {
+    return { sourceUrl, meta: labels }
+  }
+
+  return { sourceUrl: atSecond(url, timestamp), meta: { ...labels, timestamp } }
 }
 
 // ── Permalinks (capture.md §5) ──────────────────────────────────────────

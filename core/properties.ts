@@ -34,16 +34,16 @@ export function mergeNewDefinitions(existing: PropertyDefinition[], incoming: Pr
   const byKey = new Map(existing.map(def => [propertyStorageKey(def.name), def] as const))
   const toWrite: PropertyDefinition[] = []
   for (const def of incoming) {
-    const builtin = builtinDefinition(def.name)
+    const key = propertyStorageKey(def.name)
+    const prev = byKey.get(key)
+    const builtin = builtinDefinition(def.name, prev)
     if (builtin) {
       if (def.type !== builtin.type) {
         throw new EntryValidationError('PROPERTY_TYPE_MISMATCH', `built-in property ${builtin.name} cannot be redefined as ${def.type}`)
       }
       continue // builtins are already in the registry; nothing to write
     }
-    validatePropertyDefinition({ ...def, builtin: false })
-    const key = propertyStorageKey(def.name)
-    const prev = byKey.get(key)
+    validatePropertyDefinition({ ...def, builtin: false }, prev)
     if (prev) {
       if (prev.type !== def.type) {
         throw new EntryValidationError('PROPERTY_TYPE_MISMATCH', `property ${prev.name} is already ${prev.type}`)
@@ -101,12 +101,17 @@ export const BUILTIN_PROPERTY_DEFINITIONS: readonly PropertyDefinition[] = [
   { name: 'published', type: 'date', builtin: true, presets: ['clip'] },
   { name: 'tags', type: 'list', builtin: true, presets: ['clip', 'screenshot'] },
   { name: 'description', type: 'text', builtin: true, presets: ['clip'] },
+  { name: 'video', type: 'text', builtin: true, presets: ['screenshot'] },
+  { name: 'timestamp', type: 'number', builtin: true, presets: ['screenshot'] },
+  { name: 'channel', type: 'text', builtin: true, presets: ['screenshot'] },
 ]
 
 /** The built-ins every entry carries whatever its type: the type presets cannot drop them (entry.md §5.4). */
 export const FIXED_PRESET_PROPERTIES: readonly string[] = ['title', 'tags']
 
-export function builtinDefinition(name: string): PropertyDefinition | undefined {
+/** A pre-existing custom key keeps its type and spelling. Only trust the stored definition, never the incoming flag. */
+export function builtinDefinition(name: string, stored?: PropertyDefinition): PropertyDefinition | undefined {
+  if (stored?.builtin === false) return undefined
   return BUILTIN_PROPERTY_DEFINITIONS.find(def => propertyStorageKey(def.name) === propertyStorageKey(name))
 }
 
@@ -123,12 +128,12 @@ export function validatePropertyName(name: string): void {
   }
 }
 
-export function validatePropertyDefinition(def: PropertyDefinition): void {
+export function validatePropertyDefinition(def: PropertyDefinition, stored?: PropertyDefinition): void {
   if (!PROPERTY_TYPES.includes(def.type)) {
     throw new EntryValidationError('PROPERTY_VALUE_INVALID', `unknown property type: ${def.type}`)
   }
   // Built-in names keep their fixed type; presets/defaultValue may change.
-  const builtin = builtinDefinition(def.name)
+  const builtin = builtinDefinition(def.name, stored)
   if (builtin) {
     if (def.type !== builtin.type) {
       throw new EntryValidationError('PROPERTY_TYPE_MISMATCH', `built-in property ${builtin.name} is ${builtin.type} and cannot be redefined`)
@@ -217,7 +222,8 @@ export function presetProperties(type: EntryType, registry: PropertyDefinition[]
   const result: Record<string, PropertyValue> = {}
   for (const def of registry) {
     if (!def.presets.includes(type)) continue
-    const extractedValue = extracted[def.name]
+    // A user's own "channel", for example, may be a number with a different meaning.
+    const extractedValue = !def.builtin && builtinDefinition(def.name) ? undefined : extracted[def.name]
     if (extractedValue !== undefined && extractedValue !== '') {
       result[def.name] = extractedValue
     } else if (def.defaultValue !== undefined) {
