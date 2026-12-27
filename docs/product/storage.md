@@ -112,6 +112,8 @@ AnnHub-export-YYYY-MM-DD.zip   # 导出当天的本地日期，与 README 里的
 
 正文用可阅读的章节保存内容，章节标题随导出时的界面语言：`clip` 先是原文（`content` 的 Markdown，高亮写成 `==…==`），不加章节标题，原文自己的标题级别不变；其后依次是二级标题的语境（选区剪藏才有）、高亮备注（有备注的高亮：引文加备注）、备注；`screenshot` 是图片（相对路径 `../assets/<assetId>.png`）和备注。高亮的范围按 [entry.md §4](entry.md) 写回源文本；一条高亮跨越段落或其他块时，`==…==` 按块拆开，不让它跨块，也不拆开 Markdown 的语法记号。剪藏里的远程图片按原地址导出，不下载（[capture.md §3.1](capture.md)）。
 
+YouTube 截图的 `source` 保留链接里的播放秒数。`title`、`video` 和 `channel` 按文本写入，`timestamp` 按数字写入，0 也保留。只导出条目里实际保存的属性（[entry.md §5.4](entry.md)）。
+
 示例（`clips/<id>.md`，YAML 通过序列化器生成，不手工拼接）：
 
 ```markdown

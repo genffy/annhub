@@ -45,6 +45,35 @@ async function handlers() {
 }
 
 describe('SAVE_SCREENSHOT carries exactly the fields the message names (RV-TEST-17)', () => {
+  it('keeps the playhead at zero, strips tokens and honors a disabled channel preset', async () => {
+    const screenshot = await handlers()
+    const { initializedEntryStore } = await import('../../store-instance')
+    const store = await initializedEntryStore()
+    await store.upsertPropertyDefinition({ name: 'channel', type: 'text', builtin: true, presets: [] })
+    const response = await screenshot.SAVE_SCREENSHOT!(
+      {
+        type: 'SAVE_SCREENSHOT',
+        data: {
+          dataUrl: PNG_1PX,
+          width: 1,
+          height: 1,
+          via: 'shortcut',
+          frame: 'drag',
+          sourceUrl: 'https://www.youtube.com/watch?v=Frame_01-ab&token=example&list=queue&t=0s',
+          title: 'Geometry',
+          video: 'Frame_01-ab',
+          timestamp: 0,
+          channel: 'Math workshop',
+        },
+      },
+      topSender,
+    )
+    expect(response.success).toBe(true)
+    expect(response.data!.entry.sourceUrl).toBe('https://www.youtube.com/watch?v=Frame_01-ab&list=queue&t=0s')
+    expect(response.data!.entry.properties).toEqual({ title: 'Geometry', video: 'Frame_01-ab', timestamp: 0 })
+    expect(JSON.stringify(stored['annhub.metrics'] ?? {})).not.toMatch(/Frame_01|Geometry|Math workshop|youtube/i)
+  })
+
   it('saves the id a message names and reports the frame in the metric', async () => {
     const screenshot = await handlers()
     const response = await screenshot.SAVE_SCREENSHOT!(
@@ -68,6 +97,7 @@ describe('SAVE_SCREENSHOT carries exactly the fields the message names (RV-TEST-
     )
     expect(response.success, JSON.stringify(response.error)).toBe(true)
     const entry = response.data!.entry as unknown as Record<string, unknown>
+    expect(entry.properties).toEqual({ title: 'Shot 2' })
     expect(entry.id, 'the worker names the entry itself').toMatch(/^ent_/)
     const metrics = JSON.stringify(stored['annhub.metrics'] ?? {})
     expect(metrics).not.toContain('frame=')

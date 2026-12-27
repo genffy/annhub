@@ -143,12 +143,13 @@ export function frontmatterFor(entry: EntryRecord, registry: PropertyDefinition[
   emit('title', entry.properties['title'], 'text')
   emitRaw('source', `'${entry.sourceUrl.replace(/'/g, "''")}'`)
   emitRaw('created', localDate(entry.createdAt))
-  for (const builtin of BUILTIN_PROPERTY_DEFINITIONS) {
+  const builtins = BUILTIN_PROPERTY_DEFINITIONS.filter(def => byKey.get(def.name)?.builtin !== false)
+  for (const builtin of builtins) {
     if (builtin.name === 'title') continue
     emit(builtin.name, entry.properties[builtin.name], builtin.type === 'date' ? 'date' : builtin.type === 'datetime' ? 'datetime' : builtin.type === 'text' ? 'text' : undefined)
   }
   const customNames = Object.keys(entry.properties)
-    .filter(name => !BUILTIN_PROPERTY_DEFINITIONS.some(b => propertyStorageKey(b.name) === propertyStorageKey(name)))
+    .filter(name => !builtins.some(b => propertyStorageKey(b.name) === propertyStorageKey(name)))
     .sort((a, b) => {
       const lowerA = a.toLowerCase()
       const lowerB = b.toLowerCase()

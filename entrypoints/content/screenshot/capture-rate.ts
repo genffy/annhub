@@ -11,8 +11,10 @@ const CAPTURE_RATE_RETRY_MS = 400
 const CAPTURE_RATE_RETRIES = 3
 
 /** One capture ask; `cancelled` ends the waiting early — nothing more is to be photographed. */
-export async function requestCapture(cancelled: () => boolean): Promise<ResponseMessage<{ dataUrl: string } | undefined>> {
+export async function requestCapture(cancelled: () => boolean, beforeCapture?: () => void): Promise<ResponseMessage<{ dataUrl: string } | undefined>> {
   for (let retry = 0; ; retry++) {
+    // A rate-limited request captured no pixels. Sample the player again for the next attempt.
+    beforeCapture?.()
     const response = await MessageUtils.sendMessage({ type: 'CAPTURE_VISIBLE_TAB', requestId: `shot-${Date.now()}` })
     if (response.success || response.error !== 'CAPTURE_RATE_LIMITED' || retry === CAPTURE_RATE_RETRIES) return response
     await new Promise(resolve => setTimeout(resolve, CAPTURE_RATE_RETRY_MS))

@@ -1,6 +1,6 @@
 import MessageUtils from '../../../utils/message'
 import { screenshotFailureText, screenshotSaveErrorText, uiText } from '../ui-text'
-import { extractPageMeta } from '../page-meta'
+import { extractPageMeta, type ScreenshotSource } from '../page-meta'
 import { normalizeHost } from '../../../core/normalize'
 import { downloadExtension, downloadFormatFor, downloadMime, matteOnWhite, type DownloadFormat } from '../../../utils/screenshot-output'
 import type { CaptureVia } from '../../../types/messages'
@@ -26,7 +26,7 @@ export interface DestinationsPort {
   watermarkOn(): boolean
   /** `stitched`, `reused`, `element` or `drag`, by where this capture came from. */
   frameKind(): 'stitched' | 'reused' | 'element' | 'drag'
-  sourceUrl(): string
+  source(): ScreenshotSource
   /** 入库 / 复制 / 下载 all remember the frame that produced the capture. */
   rememberFrame(): void
   say(message: string, isError?: boolean): void
@@ -49,7 +49,7 @@ export class Destinations {
       const dataUrl = canvas!.toDataURL('image/png')
       // the page's meta fills whichever presets the user checked for
       // screenshots (entry.md §5.4) — same extractor and fallbacks as clips
-      const meta = extractPageMeta(this.port.doc, normalizeHost(this.port.doc.defaultView!.location.href))
+      const { sourceUrl, meta } = this.port.source()
       const response = await MessageUtils.sendMessage({
         type: 'SAVE_SCREENSHOT',
         data: {
@@ -57,11 +57,8 @@ export class Destinations {
           dataUrl,
           width: canvas!.width,
           height: canvas!.height,
-          sourceUrl: this.port.sourceUrl(),
-          title: meta.title,
-          ...(meta.author ? { author: meta.author } : {}),
-          ...(meta.published ? { published: meta.published } : {}),
-          ...(meta.description ? { description: meta.description } : {}),
+          sourceUrl,
+          ...(meta ?? extractPageMeta(this.port.doc, normalizeHost(this.port.doc.defaultView!.location.href))),
           via: this.port.via(),
           frame: this.port.frameKind(),
           startedAt: clickedAt,

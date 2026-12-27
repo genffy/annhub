@@ -1,6 +1,7 @@
 import { uiText } from '../ui-text'
 import { computeCropSource, CropError, type ViewportRect } from './crop'
 import { captureElement } from './element-capture'
+import { screenshotSource, type ScreenshotSource } from '../page-meta'
 import { expandByMargin, fitsInViewport } from './selection'
 import { candidateRect, sectionIntervalRect, type BlockCandidate } from '../blocks'
 import { inkToEditorAnnotations, inkToViewport, type InkStroke } from '../annotation/ink'
@@ -18,7 +19,7 @@ export interface CaptureFlowPort {
   readonly doc: Document
   exited(): boolean
   /** The session's photograph: hides the UI, waits for the page, returns the data URL or null. */
-  shoot(): Promise<string | null>
+  shoot(beforeCapture: () => void): Promise<string | null>
   settingsLoaded(): Promise<void>
   /** The frame being captured. */
   selection(): ViewportRect | null
@@ -35,7 +36,7 @@ export interface CaptureFlowPort {
   takeInk(): InkStroke[]
   say(message: string): void
   /** Applies what a capture produced: the editor opens on it. */
-  handOver(capture: HTMLCanvasElement, dpr: number, ink: Annotation[], masks: ViewportRect[], elementRect: ViewportRect | null, sourceUrl: string | null): void
+  handOver(capture: HTMLCanvasElement, dpr: number, ink: Annotation[], masks: ViewportRect[], elementRect: ViewportRect | null, source: ScreenshotSource): void
   /** The frame the memory adopts for an element capture. */
   adoptElementFrame(target: HTMLElement, section?: BlockCandidate['range']): void
   /** The hovered layer's frame with its margin (a section is a page place). */
@@ -56,7 +57,8 @@ export class CaptureFlow {
   async region(): Promise<void> {
     const selection = this.port.selection()
     if (!selection) return
-    const sourceUrl = this.port.regionPermalink(selection)
+    const permalink = this.port.regionPermalink(selection)
+    let source: ScreenshotSource = { sourceUrl: permalink }
     this.port.beginCapture()
     await this.port.settingsLoaded()
     if (this.port.exited()) return
@@ -70,7 +72,9 @@ export class CaptureFlow {
 
     let dataUrl: string | null
     try {
-      dataUrl = await this.port.shoot()
+      dataUrl = await this.port.shoot(() => {
+        source = screenshotSource(this.port.doc, permalink)
+      })
     } catch (error) {
       if (!this.port.exited()) this.port.fail(error instanceof Error ? error.message : uiText('shot.error.capture'))
       return
@@ -98,7 +102,7 @@ export class CaptureFlow {
           width: r.width * scaleX,
           height: r.height * scaleY,
         }))
-    this.port.handOver(capture, this.dpr, this.consumeInk(selection), masks, null, sourceUrl)
+    this.port.handOver(capture, this.dpr, this.consumeInk(selection), masks, null, source)
   }
 
   /**
@@ -155,11 +159,12 @@ export class CaptureFlow {
 
   /** The element path's clone rasterization. */
   private async clone(target: HTMLElement, section: BlockCandidate['range'] | undefined, sectionBox: DOMRect): Promise<void> {
-    const sourceUrl = this.port.elementPermalink(target)
+    const permalink = this.port.elementPermalink(target)
     this.port.beginCapture()
     await this.port.settingsLoaded()
     if (this.port.exited()) return
     let capture: HTMLCanvasElement
+    const source = screenshotSource(this.port.doc, permalink)
     try {
       capture = await captureElement(target, {
         ...(this.port.anonymize().on ? { anonymize: this.port.anonymize().parts } : {}),
@@ -180,7 +185,7 @@ export class CaptureFlow {
       this.consumeInk({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height }),
       [],
       { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height },
-      sourceUrl,
+      source,
     )
   }
 

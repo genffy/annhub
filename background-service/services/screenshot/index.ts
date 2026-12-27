@@ -98,7 +98,7 @@ export class ScreenshotService implements IService {
       SAVE_SCREENSHOT: async (message, sender) => {
         if (!isTopFrameTabSender(sender) && !isExtensionPageSender(sender)) return forbiddenResponse()
         try {
-          const { id, dataUrl, sourceUrl, title, author, published, description, via, frame, durationMs, startedAt } = message.data
+          const { id, dataUrl, sourceUrl, title, author, published, description, video, timestamp, channel, via, frame, durationMs, startedAt } = message.data
           const { bytes, width, height } = decodePngDataUrl(dataUrl)
           const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'image/png' })
           const store = await initializedEntryStore()
@@ -113,6 +113,9 @@ export class ScreenshotService implements IService {
             // for unchecked presets is dropped, title comes with its own fallback
             properties: presetProperties('screenshot', registry, {
               title,
+              ...(video ? { video } : {}),
+              ...(timestamp !== undefined ? { timestamp } : {}),
+              ...(channel ? { channel } : {}),
               ...(author ? { author } : {}),
               ...(published ? { published } : {}),
               ...(description ? { description } : {}),

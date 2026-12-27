@@ -31,6 +31,9 @@ const ICONS: Record<string, string> = {
   published: 'calendar',
   tags: 'list',
   description: TEXT_ICON,
+  video: TEXT_ICON,
+  timestamp: 'hash',
+  channel: TEXT_ICON,
   scratch: TEXT_ICON,
   ...Object.fromEntries(CUSTOM.map(property => [property.name, property.icon])),
 }
@@ -63,7 +66,7 @@ async function openProperties(page: Page, extensionId: string): Promise<Page> {
   await library.goto(`chrome-extension://${extensionId}/library.html#/properties`)
   await library.reload()
   await expect(library.getByTestId('props-page')).toBeVisible()
-  await expect(library.locator('tr[data-prop]')).toHaveCount(5 + CUSTOM.length + 1)
+  await expect(library.locator('tr[data-prop]')).toHaveCount(8 + CUSTOM.length + 1)
   return library
 }
 
@@ -74,9 +77,9 @@ test.describe('the properties page (extension.md §2.4)', () => {
 
     const names = await library.locator('tr[data-prop]').evaluateAll(rows => rows.map(row => row.getAttribute('data-prop')!))
     expect(names.slice(0, 2), 'the pinned pair').toEqual(['title', 'tags'])
-    expect([...names.slice(2, 5)].sort(), 'the other built-ins come next').toEqual(['author', 'description', 'published'])
+    expect([...names.slice(2, 8)].sort(), 'the other built-ins come next').toEqual(['author', 'channel', 'description', 'published', 'timestamp', 'video'])
     const custom = [...CUSTOM.map(property => property.name as string), 'scratch'].sort((a, b) => a.localeCompare(b))
-    expect(names.slice(5), 'then the properties the user made').toEqual(custom)
+    expect(names.slice(8), 'then the properties the user made').toEqual(custom)
 
     for (const name of ['title', 'tags']) {
       const row = library.locator(`tr[data-prop="${name}"]`)
@@ -97,11 +100,12 @@ test.describe('the properties page (extension.md §2.4)', () => {
     expect(listed.definitions.find(definition => definition.name === 'title')?.presets.sort()).toEqual(['clip', 'screenshot'])
 
     // the other built-ins are not locked: their presets are the user's to change
-    for (const name of ['author', 'published', 'description']) {
+    for (const name of ['author', 'published', 'description', 'video', 'timestamp', 'channel']) {
       const row = library.locator(`tr[data-prop="${name}"]`)
       await expect(row.getByTestId(`fixed-${name}`), name).toHaveCount(0)
       await expect(row.locator('.tag'), name).toHaveText('内置')
       await expect(row.getByRole('checkbox', { name: `${name} 剪藏` }), name).toBeEnabled()
+      await expect(row.getByRole('checkbox', { name: `${name} 截图` }), name).toBeChecked({ checked: ['video', 'timestamp', 'channel'].includes(name) })
     }
     await library.close()
   })
@@ -218,7 +222,7 @@ test.describe('the properties page (extension.md §2.4)', () => {
     const library = await openProperties(page, extensionId)
 
     // the subtitle counts the whole registry, built-ins and the rest
-    await expect(library.locator('.props-page .page-sub')).toHaveText('12 个属性 · 内置 5 · 自定义 7')
+    await expect(library.locator('.props-page .page-sub')).toHaveText('15 个属性 · 内置 8 · 自定义 7')
     const unused = library.getByTestId('delete-unused')
     await expect(unused, 'scratch is the one unused property').toHaveText('删除未使用（1）')
     await expect(unused).toBeEnabled()
