@@ -32,7 +32,7 @@
   "dependencies": {
     "@wxt-dev/i18n": "^0.2.9",
     "defuddle": "^0.19.13",
-    "html-to-image": "^1.11.13",
+    "html-to-image": "^2.3.5",
     "idb": "^8.0.4",
     "lucide-react": "^1.78.0",
     "nanoid": "^6.0.2",
